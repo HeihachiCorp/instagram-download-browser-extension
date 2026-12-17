@@ -57,9 +57,21 @@ const ctx = await esbuild.context({
    ],
 });
 
+// Content scripts that the manifest loads directly are classic scripts: no imports, no chunks.
+const classicCtx = await esbuild.context({
+   entryPoints: ['src/page-hook.ts', 'src/capture-receiver.ts'],
+   outdir: `dist/${platform}`,
+   bundle: true,
+   format: 'iife',
+   target: 'es2022',
+});
+
 if (watch) {
    await ctx.watch();
+   await classicCtx.watch();
 } else {
    await ctx.rebuild();
+   await classicCtx.rebuild();
    await ctx.dispose();
+   await classicCtx.dispose();
 }

@@ -29,10 +29,7 @@
   ],
   "permissions": [
     "storage",
-    "unlimitedStorage",
-    "webRequest",
-    "webRequestBlocking",
-    "webRequestFilterResponse"
+    "unlimitedStorage"
   ],
   "background": {
     "scripts": [
@@ -56,12 +53,33 @@
   },
   "content_scripts": [
     {
-      "js": [
-        "content/loader.js"
-      ],
       "matches": [
         "https://www.instagram.com/*",
         "https://www.threads.com/*"
+      ],
+      "js": [
+        "page-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://www.threads.com/*"
+      ],
+      "js": [
+        "capture-receiver.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://www.instagram.com/*",
+        "https://www.threads.com/*"
+      ],
+      "js": [
+        "content/loader.js"
       ]
     }
   ],
