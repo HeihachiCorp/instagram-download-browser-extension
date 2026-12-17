@@ -20,7 +20,7 @@
       "allowJs": true,
       "skipLibCheck": true,
       "allowSyntheticDefaultImports": true,
-      "types": ["chrome-types", "firefox-webext-browser"]
+      "types": ["chrome-types", "firefox-webext-browser", "node"]
    },
    "exclude": ["node_modules", "public", "dist", "./src/*.js", "*.js"]
 }
