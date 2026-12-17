@@ -5,7 +5,6 @@ export interface StorageSettings {
     setting_show_zip_download_icon?: boolean;
     setting_enable_threads?: boolean;
     setting_enable_video_controls?: boolean;
-    setting_enable_explore_video_clickthrough?: boolean;
     setting_format_replace_jpeg_with_jpg?: boolean;
     setting_format_use_indexing?: boolean;
     setting_enable_datetime_format?: boolean;

@@ -7,6 +7,7 @@ import type { ReelsMedia } from '../types/global';
 import { MediaType } from "../constants";
 import { storageCache } from './utils/storage';
 import { getParentSectionNode } from "./utils/dom";
+import { posterFromLinks } from './utils/names';
 
 function findHighlight(obj: Record<string, any>): Highlight.XdtApiV1FeedReelsMediaConnection | undefined {
     for (const key in obj) {
@@ -40,17 +41,7 @@ export async function highlightsOnClicked(target: HTMLAnchorElement, containerNo
                     type: MediaType.Highlight,
                 });
             } else {
-                let posterName = 'highlights';
-                for (const item of sectionNode.querySelectorAll('a[role=link]')) {
-                    const hrefArr = item
-                        .getAttribute('href')
-                        ?.split('/')
-                        .filter((_) => _);
-                    if (hrefArr?.length === 1) {
-                        posterName = hrefArr[1];
-                        break;
-                    }
-                }
+                const posterName = posterFromLinks([...sectionNode.querySelectorAll('a[role=link]')].map((a) => a.getAttribute('href')));
                 const postTime = [...sectionNode.querySelectorAll('time')].find((i) => i.classList.length !== 0)
                     ?.getAttribute('datetime');
                 downloadResource({

@@ -136,22 +136,6 @@ function installClickGuard() {
     }, true);
 }
 
-export async function handleVideo() {
-    const { setting_enable_video_controls, setting_enable_explore_video_clickthrough } = storageCache.settings;
-    if (!setting_enable_video_controls) return;
-
-    const videos = document.querySelectorAll('video');
-    for (let i = 0; i < videos.length; i++) {
-        const videoPlayerMaskDiv = videos[i].closest('[data-visualcompletion="ignore-late-mutation"]')?.querySelector('div[role="group"]');
-        if (videoPlayerMaskDiv instanceof HTMLDivElement) {
-            handleVideoMaskClip(videoPlayerMaskDiv, videos[i])
-        }
-
-        const allowExploreClickthrough = setting_enable_explore_video_clickthrough ?? true;
-        if (allowExploreClickthrough) attachExploreNavigation(videos[i]);
-    }
-}
-
 /**
  * Measure how much of the bottom of a video the viewer cannot reach.
  *
@@ -603,33 +587,6 @@ export function findVideoPlayerMask(videoTarget: HTMLVideoElement): HTMLDivEleme
     return null;
 }
 
-function attachExploreNavigation(video: HTMLVideoElement) {
-    if (!window.location.pathname.startsWith('/explore')) return;
-
-    const link = video.closest<HTMLAnchorElement>('a[href]');
-    if (!link) return;
-    if (video.dataset.enableExploreNav === 'true') return;
-
-    video.dataset.enableExploreNav = 'true';
-    video.addEventListener(
-        'click',
-        (event) => {
-            if (!(event instanceof MouseEvent)) return;
-            const controlZoneHeight = 72; // approximate height covered by native controls
-            const offsetFromBottom = video.clientHeight - event.offsetY;
-
-            // Keep control interactions working by skipping clicks near the control bar
-            if (Number.isFinite(offsetFromBottom) && offsetFromBottom <= controlZoneHeight) return;
-
-            event.preventDefault();
-            event.stopPropagation();
-            const href = link.href || new URL(link.getAttribute('href') || '', window.location.origin).href;
-            window.open(href, link.target || '_self');
-        },
-        true
-    );
-}
-
 export function handleStoriesVideoVolumeChange(e: Event) {
     const target = e.target;
     if (!(target instanceof HTMLVideoElement)) return
@@ -689,6 +646,7 @@ export function handleVideoMaskClip(videoPlayerMaskDiv: HTMLDivElement, videoTar
     onVolumeChange?: (e: Event) => void,
     keepPlayingOnTap?: boolean;
 } = {}) {
+    if (!storageCache.settings.setting_enable_video_controls) return;
     enableNativeControls(videoTarget);
     // A previous pass may have clipped this player while it sat under another reel.
     if (videoTarget.style.clipPath) videoTarget.style.clipPath = '';

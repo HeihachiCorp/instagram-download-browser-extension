@@ -5,6 +5,7 @@ import { getMediaName } from './utils/filename';
 import { MediaType } from "../constants";
 import { storageCache } from './utils/storage';
 import { getCarouselIndex } from './utils/anchors';
+import { posterFromArticle } from './utils/names';
 
 async function fetchVideoURL(containerNode: HTMLElement, videoElem: HTMLVideoElement) {
     const poster = videoElem.getAttribute('poster');
@@ -117,12 +118,7 @@ export async function postDetailOnClicked(target: HTMLAnchorElement) {
                 postTime = dayjs.unix(res.taken_at);
             } else {
                 postTime = document.querySelector('time')?.getAttribute('datetime');
-                const name = document.querySelector<HTMLDivElement>(
-                    'section main>div>div>div>div:nth-child(2)>div>div>div>div:nth-child(2)>div>div>div'
-                );
-                if (name) {
-                    posterName = name.innerText || posterName;
-                }
+                posterName = posterFromArticle(document.querySelector('article') ?? containerNode);
             }
             downloadResource({
                 url: url,
