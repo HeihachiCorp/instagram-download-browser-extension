@@ -22,9 +22,9 @@ A personal, Firefox only fork of `TheKonka/instagram-download-browser-extension`
 ## Test in a real Firefox that looks like the phone
 ```
 node esbuild.config.mjs firefox
-node node_modules/web-ext/bin/web-ext.js run --source-dir dist/firefox --firefox-profile E:\Insta\private\ff-profile --keep-profile-changes --no-input --start-url https://www.instagram.com/ --pref "general.useragent.override=Mozilla/5.0 (Android 14; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0" --pref "widget.windows.window_occlusion_tracking.enabled=false"
+node node_modules/web-ext/bin/web-ext.js run --source-dir dist/firefox --firefox-profile E:\Insta\private\ff-profile --profile-create-if-missing --keep-profile-changes --no-input --start-url https://www.instagram.com/ --pref "general.useragent.override=Mozilla/5.0 (Android 14; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0" --pref "widget.windows.window_occlusion_tracking.enabled=false"
 ```
-- Log in to Instagram yourself the first time. The profile keeps the session.
+- The test profile was deleted on purpose (it held a logged in session), so the first run creates a fresh one. Log in to Instagram yourself; the profile then keeps the session. Delete the folder again when you are done.
 - Keep the occlusion pref: a covered window reports `document.hidden`, and the scheduler then correctly does nothing (looks like "no buttons").
 - Use a real desktop user agent string for the desktop layout. An empty user agent makes Instagram say "unsupported browser".
 - `scripts/rdp.mjs` drives that window from a terminal (run JS in the page, navigate, read the extension's storage). The port is in the Firefox command line (`-start-debugger-server <port>`). Examples are at the top of the file.
@@ -60,7 +60,7 @@ Credentials come from the add-ons developer hub ("Manage API keys"). Close the t
 
 ## Where things are
 - Repo: `E:\Insta\instagram-download-browser-extension`, local branch `firefox-android-revival` (never pushed; remote is the owner's fork of the upstream project).
-- Private, never committed: `E:\Insta\private\` (`signed\` the signed file; `ff-profile\` the test profile if still present).
+- Private, never committed: `E:\Insta\private\` (`signed\` the signed file; `ff-profile\` is created by the test window recipe above).
 - Background reading in the repo: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (plan), `docs/superpowers/findings/2026-12-phase0.md` (what Instagram looked like and why it broke), `docs/phone-checklist.md`.
 - Older code review: `E:\Insta\instagram-download-extension-code-notes.md`.
 - Commit rules for this repo: authored as the owner, no mention of any AI or tool, no en or em dashes, short precise messages.
