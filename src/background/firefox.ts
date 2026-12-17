@@ -1,6 +1,7 @@
 import { CONFIG_LIST, fillDefaults, MESSAGE_CAPTURE, MESSAGE_OPEN_URL, MESSAGE_ZIP_DOWNLOAD } from '../constants';
 import { parseCapture } from '../shared/capture';
 import { createDebugLogger } from '../shared/debug';
+import { triggerDownload } from '../shared/download';
 import { applyCapture } from '../shared/save';
 
 let debugOn = false;
@@ -78,11 +79,5 @@ browser.runtime.onMessage.addListener(async (message, sender) => {
 });
 
 function downloadZip(url: string, filename: string) {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    triggerDownload(document, url, filename);
 }

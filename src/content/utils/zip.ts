@@ -1,7 +1,8 @@
 import dayjs from "dayjs";
 import { MESSAGE_ZIP_DOWNLOAD } from "../../constants";
 import { getDataFromAPI, getImgOrVideoUrl } from "./fn";
-import { reportFailure } from "./resolve";
+import { ownerOf, reportFailure } from "./resolve";
+import { triggerDownload } from "../../shared/download";
 import { getFilenameFromUrl } from "./filename";
 import { MediaType } from "../../constants";
 import { storageCache } from "./storage";
@@ -25,16 +26,13 @@ async function handleZipFirefox(articleNode: HTMLElement) {
                 const url = getImgOrVideoUrl(resource);
                 const filename = await getFilenameFromUrl({
                     url: url,
-                    username: resource.owner?.username || data.owner.username,
+                    username: resource.owner?.username || ownerOf(data),
                     datetime: dayjs.unix(resource.taken_at),
                     id: resource.pk,
                     index: index + 1,
                     type: MediaType.Post,
                 });
                 const response = await fetch(url, {
-                    headers: new Headers({
-                        Origin: location.origin,
-                    }),
                     mode: 'cors',
                 });
                 if (!response.ok) {
@@ -49,9 +47,6 @@ async function handleZipFirefox(articleNode: HTMLElement) {
     } else {
         const url = getImgOrVideoUrl(data);
         const response = await fetch(url, {
-            headers: new Headers({
-                Origin: location.origin,
-            }),
             mode: 'cors',
         });
         if (!response.ok) {
@@ -60,7 +55,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
         }
         const filename = await getFilenameFromUrl({
             url: url,
-            username: data.owner.username,
+            username: ownerOf(data),
             datetime: dayjs.unix(data.taken_at),
             id: data.code || data.id,
         });
@@ -73,7 +68,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
             blobList,
             zipFileName: await getFilenameFromUrl({
                 url: '',
-                username: data.owner.username,
+                username: ownerOf(data),
                 datetime: dayjs.unix(data.taken_at),
                 id: data.code || data.id,
                 type: MediaType.Post,
@@ -101,9 +96,6 @@ async function handleZipChrome(articleNode: HTMLElement) {
             const resource = data.carousel_media[i];
             const url = getImgOrVideoUrl(resource);
             const response = await fetch(url, {
-                headers: new Headers({
-                    Origin: location.origin,
-                }),
                 mode: 'cors',
             });
             if (!response.ok) {
@@ -113,7 +105,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
             const content = await response.blob();
             const filename = await getFilenameFromUrl({
                 url: url,
-                username: resource.owner?.username || data.owner.username,
+                username: resource.owner?.username || ownerOf(data),
                 datetime: dayjs.unix(resource.taken_at),
                 id: resource.pk,
                 index: i + 1,
@@ -130,9 +122,6 @@ async function handleZipChrome(articleNode: HTMLElement) {
     } else {
         const url = getImgOrVideoUrl(data);
         const response = await fetch(url, {
-            headers: new Headers({
-                Origin: location.origin,
-            }),
             mode: 'cors',
         });
         if (!response.ok) {
@@ -141,7 +130,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
         }
         const filename = await getFilenameFromUrl({
             url: url,
-            username: data.owner.username,
+            username: ownerOf(data),
             datetime: dayjs.unix(data.taken_at),
             id: data.code || data.id,
         });
@@ -157,22 +146,17 @@ async function handleZipChrome(articleNode: HTMLElement) {
 
     const zipContent = await zipWriter.close();
     const blobUrl = URL.createObjectURL(zipContent);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = await getFilenameFromUrl({
-        url: '',
-        username: data.owner.username,
-        datetime: dayjs.unix(data.taken_at),
-        id: data.code || data.id,
-        type: MediaType.Post,
-    }) + '.zip';
-    document.body.appendChild(a);
-    a.click();
-
-    setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(blobUrl);
-    }, 100);
+    triggerDownload(
+        document,
+        blobUrl,
+        (await getFilenameFromUrl({
+            url: '',
+            username: ownerOf(data),
+            datetime: dayjs.unix(data.taken_at),
+            id: data.code || data.id,
+            type: MediaType.Post,
+        })) + '.zip'
+    );
 
     return;
 }

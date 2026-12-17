@@ -23,6 +23,26 @@ export function getMediaName(url: string) {
     }
 }
 
+/** Replaces characters that file systems reject; never returns an empty name. */
+export function sanitiseFilename(name: string): string {
+    const cleaned = name.replace(/[\/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^[. ]+|[. ]+$/g, '');
+    return cleaned || 'download';
+}
+
+/** The file extension for a download: the content type when specific, else the one in the url, else jpg. */
+export function extensionFor(contentType: string | null | undefined, url: string): string {
+    const type = (contentType ?? '').split(';')[0].trim().toLowerCase();
+    const sub = type.includes('/') ? type.split('/').pop()! : '';
+    if (sub && sub !== 'octet-stream') return sub;
+    try {
+        const fromUrl = new URL(url).pathname.match(/\.([a-z0-9]{2,5})$/i);
+        if (fromUrl) return fromUrl[1].toLowerCase();
+    } catch {
+        // not a url: use the default
+    }
+    return 'jpg';
+}
+
 export function hashCode(str: string) {
     let hash = 0;
     for (let i = 0; i < str.length; i++) {
@@ -78,5 +98,5 @@ export const getFilenameFromUrl = async ({ url, username, datetime, id, index, t
         filename = filename.substring(0, MAX_FILENAME_LENGTH);
     }
 
-    return filename;
+    return sanitiseFilename(filename);
 };

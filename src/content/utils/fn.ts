@@ -1,5 +1,7 @@
 import { MESSAGE_OPEN_URL } from '../../constants';
-import { DownloadParams, getFilenameFromUrl } from './filename';
+import { triggerDownload } from '../../shared/download';
+import { DownloadParams, extensionFor, getFilenameFromUrl } from './filename';
+import { showFailure } from './notify';
 
 import { debugLog } from './debug';
 import {
@@ -24,20 +26,9 @@ export async function openInNewTab(url: string) {
     }
 }
 
-async function forceDownload(blob: string, filename: string, extension: string) {
-    const { setting_format_replace_jpeg_with_jpg } = storageCache.settings;
-    if (setting_format_replace_jpeg_with_jpg) {
-        extension = extension.replace('jpeg', 'jpg');
-    }
-    const a = document.createElement('a');
-    a.href = blob;
-    a.download = `${filename}.${extension}`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-        a.remove();
-        URL.revokeObjectURL(blob);
-    }, 100);
+function saveFile(doc: Document, href: string, filename: string, extension: string) {
+    const ext = storageCache.settings.setting_format_replace_jpeg_with_jpg ? extension.replace('jpeg', 'jpg') : extension;
+    triggerDownload(doc, href, `${filename}.${ext}`);
 }
 
 const mediaInfoCache: Map<string, any> = new Map(); // key: media id, value: media item
@@ -129,28 +120,28 @@ export const getUrlFromInfoApi = async (articleNode: HTMLElement, mediaIdx = 0):
     }
 };
 
-export async function downloadResource(params: DownloadParams) {
-    const { url } = params
-    console.log(`Downloading ${url}`);
+export async function downloadResource(params: DownloadParams, deps: { fetchImpl?: typeof fetch; doc?: Document } = {}): Promise<void> {
+    const { url } = params;
+    const doc = deps.doc ?? document;
+    const fetchImpl = deps.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
+    debugLog('download', url.slice(0, 80));
     const filename = await getFilenameFromUrl(params);
 
     if (url.startsWith('blob:')) {
-        forceDownload(url, filename, 'mp4');
+        saveFile(doc, url, filename, 'mp4');
         return;
     }
-    fetch(url, {
-        headers: new Headers({
-            Origin: location.origin,
-        }),
-        mode: 'cors',
-    })
-        .then((response) => response.blob())
-        .then((blob) => {
-            const extension = blob.type.split('/').pop();
-            const blobUrl = window.URL.createObjectURL(blob);
-            forceDownload(blobUrl, filename, extension || 'jpg');
-        })
-        .catch((e) => console.error(e));
+    try {
+        const response = await fetchImpl(url, { mode: 'cors' });
+        if (!response.ok) {
+            showFailure('download', `HTTP ${response.status}`, doc);
+            return;
+        }
+        const blob = await response.blob();
+        saveFile(doc, URL.createObjectURL(blob), filename, extensionFor(blob.type, url));
+    } catch (e) {
+        showFailure('download', String(e), doc);
+    }
 }
 
 export const checkType = () => {
