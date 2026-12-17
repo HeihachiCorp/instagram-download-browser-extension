@@ -93,7 +93,10 @@ export class ReelsPageHandler implements PageHandler {
         const wrapperNode = target.parentNode!.parentNode as HTMLDivElement;
         try {
             const res = await getUrlFromInfoApi(wrapperNode);
-            if (!res) return;
+            if (!res) {
+                reportFailure({ step: 'media', detail: 'reel: could not find the media' });
+                return;
+            }
             console.log('url', res.url);
             final({
                 url: res.url,

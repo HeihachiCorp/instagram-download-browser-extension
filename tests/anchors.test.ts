@@ -74,10 +74,20 @@ test('profile video tiles are the reel tiles and the posts that carry the video 
     assert.deepEqual(ids, ['reel', 'video']);
 });
 
-test('getCarouselIndex reads img_index first, as a zero based index', () => {
-    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=3'), 2);
-    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=0'), 0);
+test('getCarouselIndex uses img_index only when there are no position dots', () => {
+    assert.equal(getCarouselIndex(page('<div>no dots</div>'), '?img_index=3'), 2);
+    assert.equal(getCarouselIndex(page('<div>no dots</div>'), '?img_index=0'), 0);
+    assert.equal(getCarouselIndex(page('<div>no dots</div>'), '?img_index=abc'), 0);
+});
+
+test('the live dots win over a stale img_index in the address', () => {
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 3)), '?img_index=1'), 3);
     assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=abc'), 1);
+});
+
+test('a two slide carousel is read from its two dots', () => {
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(2, 0)), ''), 0);
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(2, 1)), ''), 1);
 });
 
 test('getCarouselIndex finds the current dot at the first, a middle and the last position', () => {

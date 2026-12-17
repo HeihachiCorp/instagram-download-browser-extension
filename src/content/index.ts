@@ -1,5 +1,6 @@
 import { CLASS_CUSTOM_BUTTON } from '../constants';
 import { handleVideoCoverDownloadBtn } from './button';
+import { failureFromError, reportFailure } from './utils/resolve';
 import { createScheduler } from './utils/scheduler';
 import { initStorageCache, storageCache } from './utils/storage';
 import type { PageHandler } from './handlers';
@@ -63,7 +64,10 @@ function handleGlobalClick(e: MouseEvent) {
                 return;
             }
             if (activeHandler && activeHandler.onCustomButtonClick) {
-                activeHandler.onCustomButtonClick(btn).catch(console.error);
+                activeHandler.onCustomButtonClick(btn).catch((e) => {
+                    console.error(e);
+                    reportFailure(failureFromError(e));
+                });
             }
         }
     }

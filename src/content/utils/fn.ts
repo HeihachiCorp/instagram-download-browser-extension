@@ -10,7 +10,9 @@ import {
     extractMediaId,
     fetchMediaInfo,
     findShortcode,
+    hasCarousel,
     hasMedia,
+    isFresh,
     lookupCaptured,
     noteFailure,
     ownerOf,
@@ -64,7 +66,7 @@ export const getDataFromAPI = async (articleNode: HTMLElement): Promise<Record<s
             return null;
         }
         const captured = await lookupCaptured(shortcode);
-        if (captured && hasMedia(captured)) {
+        if (captured && hasMedia(captured) && isFresh(captured)) {
             debugLog('resolve', 'captured', shortcode);
             return captured;
         }
@@ -98,7 +100,7 @@ export const getUrlFromInfoApi = async (articleNode: HTMLElement, mediaIdx = 0):
     const data = await getDataFromAPI(articleNode);
     if (!data) return null;
 
-    if (Array.isArray(data.carousel_media) && data.carousel_media.length > 0) {
+    if (hasCarousel(data)) {
         // multi-media post
         const item = pickCarouselItem<Record<string, any>>(data.carousel_media, mediaIdx);
         return {

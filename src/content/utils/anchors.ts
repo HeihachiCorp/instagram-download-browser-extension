@@ -95,18 +95,17 @@ export function findProfileVideoTiles(root: ParentNode): HTMLElement[] {
     return tiles;
 }
 
-/** Zero based index of the slide on screen: img_index in the address, else the marked position dot, else 0. */
+/** Zero based index of the slide on screen: the marked position dot, else img_index in the address, else 0. */
 export function getCarouselIndex(root: ParentNode, search: string): number {
-    const fromUrl = new URLSearchParams(search).get('img_index');
-    if (fromUrl !== null && Number.isInteger(Number(fromUrl))) return Math.max(0, Number(fromUrl) - 1);
     for (const div of root.querySelectorAll('div')) {
         const dots = [...div.children];
-        if (dots.length < 3 || !dots.every((d) => d.tagName === 'DIV' && d.children.length === 0 && !d.textContent)) continue;
+        if (dots.length < 2 || !dots.every((d) => d.tagName === 'DIV' && d.children.length === 0 && !d.textContent)) continue;
         const marked = dots.findIndex((d) => d.getAttribute('aria-current') === 'step');
         if (marked >= 0) return marked;
         const counts = dots.map((d) => d.classList.length);
         const most = Math.max(...counts);
         if (most > Math.min(...counts) && counts.filter((c) => c === most).length === 1) return counts.indexOf(most);
     }
-    return 0;
+    const fromUrl = new URLSearchParams(search).get('img_index');
+    return fromUrl !== null && Number.isInteger(Number(fromUrl)) ? Math.max(0, Number(fromUrl) - 1) : 0;
 }

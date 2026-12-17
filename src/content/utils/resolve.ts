@@ -1,3 +1,4 @@
+import { isExpired } from '../../shared/expiry';
 import { debugLog } from './debug';
 import { showFailure } from './notify';
 
@@ -78,6 +79,20 @@ export async function lookupCaptured(shortcodeOrId: string): Promise<Record<stri
     }
 }
 
+/** True when the item is a real carousel: captured items carry carousel_media: null for single media. */
+export function hasCarousel(item: Record<string, any> | null | undefined): boolean {
+    return Array.isArray(item?.carousel_media) && item!.carousel_media.length > 0;
+}
+
+const firstMediaUrl = (item: Record<string, any> | null | undefined): string | undefined =>
+    item?.video_versions?.[0]?.url || item?.image_versions2?.candidates?.[0]?.url || (hasCarousel(item) ? firstMediaUrl(item!.carousel_media[0]) : undefined);
+
+/** False when a captured item's media link has expired or is about to. */
+export function isFresh(item: Record<string, any> | null | undefined, nowMs: number = Date.now()): boolean {
+    const url = firstMediaUrl(item);
+    return !url || !isExpired(url, nowMs);
+}
+
 /** True when an item carries something downloadable. */
 export function hasMedia(item: Record<string, any> | null | undefined): boolean {
     return (
@@ -94,6 +109,11 @@ export function pickCarouselItem<T>(items: T[], idx: number): T {
 
 export function ownerOf(item: Record<string, any> | null | undefined): string {
     return item?.owner?.username || item?.user?.username || 'unknown';
+}
+
+/** A thrown error as the failure shown to the user. */
+export function failureFromError(e: unknown): Failure {
+    return { step: 'media', detail: (e instanceof Error ? e.message : String(e)).slice(0, 120) };
 }
 
 let lastFailure: Failure | null = null;

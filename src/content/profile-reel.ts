@@ -186,6 +186,7 @@ export class ReelPageHandler implements PageHandler {
                 } catch {
                 }
             }
+            reportFailure({ step: 'media', detail: 'reel: could not find the media' });
         }
 
         try {

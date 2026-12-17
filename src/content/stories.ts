@@ -9,6 +9,7 @@ import { storageCache } from './utils/storage';
 import { handleStoriesVideoVolumeChange, handleVideoMaskClip } from "./utils/video";
 import { addCustomBtn } from './button';
 import { findStoryViewer } from './utils/anchors';
+import { reportFailure } from './utils/resolve';
 import type { PageHandler } from './handlers';
 import { highlightsOnClicked } from './highlights';
 
@@ -181,6 +182,7 @@ export class StoriesPageHandler implements PageHandler {
                 } catch {
                 }
             }
+            reportFailure({ step: 'media', detail: 'story: could not find the media' });
         } else {
             const mediaId = pathnameArr.at(-1)!;
 
@@ -217,7 +219,10 @@ export class StoriesPageHandler implements PageHandler {
                 return;
             }
             const sectionNode = getParentSectionNode(target) ?? (this.containerNode as HTMLElement | null);
-            if (!sectionNode) return;
+            if (!sectionNode) {
+                reportFailure({ step: 'media', detail: 'story: could not find the media' });
+                return;
+            }
             const url = await storyGetUrl(target, sectionNode);
             if (url) {
                 const postTime = sectionNode.querySelector('time')?.getAttribute('datetime');
@@ -232,6 +237,8 @@ export class StoriesPageHandler implements PageHandler {
                 } else {
                     openInNewTab(url);
                 }
+            } else {
+                reportFailure({ step: 'media', detail: 'story: could not find the media' });
             }
         }
     }

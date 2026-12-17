@@ -8,6 +8,7 @@ import { MediaType } from "../constants";
 import { storageCache } from './utils/storage';
 import { getParentSectionNode } from "./utils/dom";
 import { posterFromLinks } from './utils/names';
+import { pickCarouselItem } from './utils/resolve';
 
 function findHighlight(obj: Record<string, any>): Highlight.XdtApiV1FeedReelsMediaConnection | undefined {
     for (const key in obj) {
@@ -60,7 +61,11 @@ export async function highlightsOnClicked(target: HTMLAnchorElement, containerNo
     let mediaIndex = 0;
 
     const handleMedias = (data: Highlight.Node) => {
-        const media = data.items[mediaIndex];
+        if (!data.items?.length) {
+          reportFailure({ step: 'media', detail: 'highlight: no items' });
+            return;
+        }
+        const media = pickCarouselItem(data.items, mediaIndex);
         const url = media.video_versions?.[0].url || media.image_versions2.candidates[0].url;
         final(url, {
             username: data.user.username,

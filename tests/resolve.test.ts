@@ -145,3 +145,52 @@ test('reportFailure shows the noted API failure, else the fallback, and clears t
     reportFailure({ step: 'media', detail: 'fallback' }, doc);
     assert.match(doc.getElementById('igdl-toast')!.textContent ?? '', /media: fallback/);
 });
+
+import { failureFromError, hasCarousel, isFresh } from '../src/content/utils/resolve';
+import { isExpired, urlExpiresAtMs } from '../src/shared/expiry';
+import { pickProfilePicUrl } from '../src/content/utils/names';
+
+const NOW = Date.UTC(2026, 11, 17) ;
+const oe = (ms: number) => Math.floor(ms / 1000).toString(16);
+const signed = (ms: number) => `https://scontent.example/v/abc.jpg?stp=x&oe=${oe(ms)}&oh=sig`;
+
+test('urlExpiresAtMs reads the oe timestamp and ignores urls without one', () => {
+    assert.equal(urlExpiresAtMs(signed(NOW + 1000)), Math.floor((NOW + 1000) / 1000) * 1000);
+    assert.equal(urlExpiresAtMs('https://x/y.jpg'), null);
+    assert.equal(urlExpiresAtMs('https://x/y.jpg?oe=zz'), null);
+    assert.equal(urlExpiresAtMs('not a url'), null);
+});
+
+test('isExpired treats a link close to its expiry as expired', () => {
+    assert.equal(isExpired(signed(NOW - 60_000), NOW), true);
+    assert.equal(isExpired(signed(NOW + 60_000), NOW), true);
+    assert.equal(isExpired(signed(NOW + 3 * 24 * 3600 * 1000), NOW), false);
+    assert.equal(isExpired('https://x/y.jpg', NOW), false);
+});
+
+test('a captured item with an expired media link is not fresh, any other is', () => {
+    const img = (ms: number) => ({ image_versions2: { candidates: [{ url: signed(ms) }] } });
+    assert.equal(isFresh(img(NOW - 1000), NOW), false);
+    assert.equal(isFresh(img(NOW + 3 * 24 * 3600 * 1000), NOW), true);
+    assert.equal(isFresh({ video_versions: [{ url: signed(NOW - 1000) }] }, NOW), false);
+    assert.equal(isFresh({ carousel_media: [img(NOW - 1000)] }, NOW), false);
+    assert.equal(isFresh({ image_versions2: { candidates: [{ url: 'https://x/y.jpg' }] } }, NOW), true);
+});
+
+test('an expired captured profile picture falls back to the page thumbnail', () => {
+    const map = new Map<string, unknown>([['alice', signed(Date.now() - 60_000)]]);
+    assert.equal(pickProfilePicUrl(map, 'alice', 'https://thumb/a.jpg'), 'https://thumb/a.jpg');
+});
+
+test('hasCarousel is false for a null or empty carousel_media key', () => {
+    assert.equal(hasCarousel({ carousel_media: null }), false);
+    assert.equal(hasCarousel({ carousel_media: [] }), false);
+    assert.equal(hasCarousel({}), false);
+    assert.equal(hasCarousel({ carousel_media: [{}] }), true);
+});
+
+test('failureFromError turns anything thrown into a short media failure', () => {
+    assert.deepEqual(failureFromError(new Error('boom')), { step: 'media', detail: 'boom' });
+    assert.deepEqual(failureFromError('plain text'), { step: 'media', detail: 'plain text' });
+    assert.equal(failureFromError(new Error('x'.repeat(500))).detail.length, 120);
+});

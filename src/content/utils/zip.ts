@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
 import { MESSAGE_ZIP_DOWNLOAD } from "../../constants";
 import { getDataFromAPI, getImgOrVideoUrl } from "./fn";
-import { ownerOf, reportFailure } from "./resolve";
+import { hasCarousel, ownerOf, reportFailure } from "./resolve";
 import { triggerDownload } from "../../shared/download";
 import { getFilenameFromUrl } from "./filename";
 import { MediaType } from "../../constants";
@@ -20,7 +20,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
             content: data.caption.text,
         })
     }
-    if ('carousel_media' in data) {
+    if (hasCarousel(data)) {
         const list = await Promise.all(
             data.carousel_media.map(async (resource: any, index: number) => {
                 const url = getImgOrVideoUrl(resource);
@@ -37,6 +37,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
                 });
                 if (!response.ok) {
                     console.error(`Failed to fetch ${url}`);
+                reportFailure({ step: 'download', detail: `zip item: HTTP ${response.status}` });
                     return null;
                 }
                 const content = await response.blob();
@@ -51,6 +52,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
         });
         if (!response.ok) {
             console.error(`Failed to fetch ${url}`);
+                reportFailure({ step: 'download', detail: `zip item: HTTP ${response.status}` });
             return;
         }
         const filename = await getFilenameFromUrl({
@@ -91,7 +93,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
     if (data.caption) {
         await zipWriter.add("caption.txt", new TextReader(data.caption.text), { useWebWorkers: false });
     }
-    if ('carousel_media' in data) {
+    if (hasCarousel(data)) {
         for (let i = 0; i < data.carousel_media.length; i++) {
             const resource = data.carousel_media[i];
             const url = getImgOrVideoUrl(resource);
@@ -100,6 +102,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
             });
             if (!response.ok) {
                 console.error(`Failed to fetch ${url}`);
+                reportFailure({ step: 'download', detail: `zip item: HTTP ${response.status}` });
                 continue;
             }
             const content = await response.blob();
@@ -126,6 +129,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
         });
         if (!response.ok) {
             console.error(`Failed to fetch ${url}`);
+                reportFailure({ step: 'download', detail: `zip item: HTTP ${response.status}` });
             return;
         }
         const filename = await getFilenameFromUrl({

@@ -103,7 +103,7 @@ export async function postDetailOnClicked(target: HTMLAnchorElement) {
     try {
         if (target.className.includes('zip-btn')) {
             const { handleZipDownload } = await import("./utils/zip")
-            return handleZipDownload(containerNode)
+            return await handleZipDownload(containerNode)
         }
 
         const data = await getUrl(containerNode);

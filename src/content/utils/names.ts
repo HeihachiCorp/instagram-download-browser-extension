@@ -1,7 +1,9 @@
+import { isExpired } from '../../shared/expiry';
+
 /** The profile picture to save: the captured HD url if there is one, else what the page shows. */
 export function pickProfilePicUrl(map: Map<string, unknown>, username: string | null | undefined, fallbackSrc: string | null): string | null {
     const captured = username ? map.get(username) : undefined;
-    if (typeof captured === 'string' && captured) return captured;
+    if (typeof captured === 'string' && captured && !isExpired(captured)) return captured;
     return fallbackSrc || null;
 }
 
