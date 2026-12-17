@@ -1,5 +1,6 @@
 import { CLASS_CUSTOM_BUTTON } from '../constants';
 import { handleVideoCoverDownloadBtn } from './button';
+import { createScheduler } from './utils/scheduler';
 import { initStorageCache, storageCache } from './utils/storage';
 import type { PageHandler } from './handlers';
 import { registeredHandlers } from './handlers';
@@ -20,10 +21,14 @@ function shouldDoNothing() {
 async function init() {
     await initStorageCache();
 
-    setInterval(() => {
+    const scheduler = createScheduler(() => {
         if (shouldDoNothing()) return;
         requestIdleCallback(processPage);
-    }, 2 * 1000);
+    });
+    new MutationObserver(() => scheduler.notify()).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('visibilitychange', () => scheduler.notify());
+    window.addEventListener('popstate', () => scheduler.notify());
+    scheduler.notify();
 
     document.body.addEventListener('click', handleGlobalClick);
 }
