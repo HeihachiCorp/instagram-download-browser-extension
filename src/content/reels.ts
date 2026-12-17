@@ -8,7 +8,7 @@ import type { IconColor } from '../types/global';
 import { findVideoPlayerMask, handleVideoMaskClip } from "./utils/video";
 import { addCustomBtn } from './button';
 import type { PageHandler } from './handlers';
-import { likeIconSelector } from '../constants';
+import { findReelRail } from './utils/anchors';
 import { storageCache } from './utils/storage';
 
 function findReels(obj: Record<string, any>): Reels.XdtApiV1ClipsHomeConnectionV2 | undefined {
@@ -36,13 +36,9 @@ export class ReelsPageHandler implements PageHandler {
                 ? document.querySelectorAll('section>main>div>div')
                 : document.querySelectorAll('section>main>div>div>div');
         for (const item of reelsList) {
-            const likeBtn = item.querySelector(likeIconSelector);
-            if (likeBtn && item.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-                addCustomBtn(
-                    likeBtn.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode,
-                    checkType() === 'pc' ? iconColor : 'white',
-                    'before'
-                );
+            const rail = findReelRail(item);
+            if (rail && item.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0 && rail.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+                addCustomBtn(rail, checkType() === 'pc' ? iconColor : 'white', 'before');
             }
         }
     }

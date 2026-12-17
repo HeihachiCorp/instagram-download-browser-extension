@@ -23,8 +23,8 @@ import type { IconColor } from '../types/global';
 import { CLASS_CUSTOM_BUTTON } from '../constants';
 import { addCustomBtn, addVideoDownloadCoverBtn } from './button';
 import type { PageHandler } from './handlers';
-import { VIDEO_SVG_PATH } from '../constants';
 import { postOnClicked } from './post';
+import { findProfileHeaderMenu, findProfileVideoTiles } from './utils/anchors';
 
 export class ProfilePageHandler implements PageHandler {
     match(url: URL, pathnameList: string[]) {
@@ -32,33 +32,20 @@ export class ProfilePageHandler implements PageHandler {
     }
 
     process(iconColor: IconColor) {
-        const profileHeader = document.querySelector('section>main>div>header>section:nth-child(2)');
-        if (profileHeader && profileHeader.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-            const profileBtn = profileHeader.querySelector('svg circle');
-            if (profileBtn) {
-                addCustomBtn(profileBtn.parentNode?.parentNode?.parentNode, iconColor);
-            }
+        const menuRow = findProfileHeaderMenu(document);
+        if (menuRow && menuRow.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+            addCustomBtn(menuRow, iconColor);
         }
 
-        const pathnameList = window.location.pathname.split('/').filter(e => e);
-        const postsRows = document.querySelector('header')?.parentElement
-            ?.lastElementChild
-            ?.querySelectorAll(`:scope>div>div>div>div ${pathnameList.length === 1 ? '>div' : ''}`);
-
-        postsRows?.forEach((row) => {
-            row.childNodes.forEach((item) => {
-                if (item instanceof HTMLDivElement && item.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-                    const videoSvg = item.querySelector(`path[d="${VIDEO_SVG_PATH}"]`);
-                    if (videoSvg || pathnameList.includes('reels')) {
-                        addVideoDownloadCoverBtn(item);
-                    }
-                }
-            });
-        });
+        for (const tile of findProfileVideoTiles(document)) {
+            if (tile.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+                addVideoDownloadCoverBtn(tile as HTMLDivElement);
+            }
+        }
     }
 
     async onCustomButtonClick(target: HTMLAnchorElement) {
-        if (document.querySelector('section>main>div>header>section:nth-child(2)')?.contains(target)) {
+        if (target.closest('header')) {
             return profileOnClicked(target);
         }
         return postOnClicked(target);

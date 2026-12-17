@@ -40,3 +40,64 @@ test('ignores a section that only has one or two labelled buttons', () => {
     const doc = page(`<article>${actionRowHtml({ labels: ['Like', 'Comment'] })}</article>`);
     assert.equal(findActionRow(doc), null);
 });
+
+import { findProfileHeaderMenu, findProfileVideoTiles, findReelRail, findStoryViewer, getCarouselIndex } from '../src/content/utils/anchors';
+import { carouselDotsHtml, profileHeaderHtml, profileTilesHtml, reelRailHtml, storyViewerHtml } from './helpers/dom-fixtures';
+
+test('finds the vertical icon rail of a reel without any section element', () => {
+    assert.equal(rowClass(findReelRail(page(reelRailHtml()))), 'rail');
+    assert.equal(rowClass(findReelRail(page(reelRailHtml(['Like', 'Comment', 'Share', 'More'], true)))), 'rail');
+    assert.equal(findReelRail(page('<div></div>')), null);
+});
+
+test('finds the story viewer menu container and its layer, whatever the language', () => {
+    for (const labels of [undefined, ['Translate', 'Muted', 'Menu', 'Close'], ['翻訳', 'ミュート', 'メニュー', '閉じる']]) {
+        const found = findStoryViewer(page(storyViewerHtml(labels)));
+        assert.equal(rowClass(found!.container), 'container');
+        assert.equal(rowClass(found!.layer), 'layer');
+    }
+});
+
+test('the story viewer finder ignores the profile header menu and an empty page', () => {
+    assert.equal(findStoryViewer(page(profileHeaderHtml())), null);
+    assert.equal(findStoryViewer(page('')), null);
+});
+
+test('finds the row that holds the profile options button', () => {
+    assert.equal(rowClass(findProfileHeaderMenu(page(profileHeaderHtml()))), 'top');
+    assert.equal(findProfileHeaderMenu(page(storyViewerHtml())), null);
+    assert.equal(findProfileHeaderMenu(page('')), null);
+});
+
+test('profile video tiles are the reel tiles and the posts that carry the video icon', () => {
+    const ids = findProfileVideoTiles(page(profileTilesHtml())).map((t) => t.id);
+    assert.deepEqual(ids, ['reel', 'video']);
+});
+
+test('getCarouselIndex reads img_index first, as a zero based index', () => {
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=3'), 2);
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=0'), 0);
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 1)), '?img_index=abc'), 1);
+});
+
+test('getCarouselIndex finds the current dot at the first, a middle and the last position', () => {
+    for (const current of [0, 2, 4]) assert.equal(getCarouselIndex(page(carouselDotsHtml(5, current)), ''), current);
+});
+
+test('getCarouselIndex prefers aria-current and falls back to 0 when nothing is marked', () => {
+    assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 3, true)), ''), 3);
+    assert.equal(getCarouselIndex(page('<div>no dots</div>'), ''), 0);
+    assert.equal(getCarouselIndex(page('<div><div class="a"></div><div class="a"></div><div class="a"></div></div>'), ''), 0);
+});
+
+test('the reel rail finder never climbs out of the item it was given', () => {
+    const lonely = `<div class="item"><div class="two"><div><div role="button"><svg aria-label="a"></svg></div></div><div><div role="button"><svg aria-label="b"></svg></div></div></div></div>`;
+    const doc = page(`<div class="list">${lonely}${reelRailHtml()}${reelRailHtml()}</div>`);
+    const item = doc.querySelector('.item')!;
+    assert.ok(findReelRail(item) === null, 'must not return an element outside the item');
+});
+
+test('the action row finder never climbs out of the root it was given', () => {
+    const doc = page(`<div class="list"><article class="a"><section><div><div role="button"><svg aria-label="x"></svg></div></div></section></article>${actionRowHtml()}${actionRowHtml()}</div>`);
+    assert.ok(findActionRow(doc.querySelector('.a')!) === null, 'must not return an element outside the root');
+});

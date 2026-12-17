@@ -8,6 +8,7 @@ import { CLASS_CUSTOM_BUTTON, MediaType, shareIconSelector } from "../constants"
 import { storageCache } from './utils/storage';
 import { handleStoriesVideoVolumeChange, handleVideoMaskClip } from "./utils/video";
 import { addCustomBtn } from './button';
+import { findStoryViewer } from './utils/anchors';
 import type { PageHandler } from './handlers';
 import { highlightsOnClicked } from './highlights';
 
@@ -72,19 +73,15 @@ export class StoriesPageHandler implements PageHandler {
         if (node instanceof HTMLDivElement) {
             node.style.pointerEvents = 'none';
         }
-        let wrapperDiv = document.querySelector('body>div:not([hidden])>div>div>div:not([hidden])>div:not([hidden])>div>div section')
-        if (checkType() == "android") {
-            wrapperDiv = document.querySelector('body>div:not([hidden])>div>div>div:not([hidden])>div:not([hidden])>div>div>div>div')
-        }
-        if (!wrapperDiv) {
+        const viewer = findStoryViewer(document);
+        if (!viewer) {
             return;
         }
-        this.containerNode = wrapperDiv
-        const storyMenuBtn = wrapperDiv.querySelector('svg circle');
-        if (storyMenuBtn && wrapperDiv?.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-            addCustomBtn(storyMenuBtn.parentNode?.parentNode?.parentNode?.parentNode?.parentNode, 'white');
+        this.containerNode = viewer.layer;
+        if (viewer.layer.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+            addCustomBtn(viewer.container, 'white');
         }
-        this.handleVideo(wrapperDiv)
+        this.handleVideo(viewer.layer)
     }
 
     async onCustomButtonClick(target: HTMLAnchorElement) {
@@ -219,7 +216,7 @@ export class StoriesPageHandler implements PageHandler {
                 handleMedia(item, item.media_ids.indexOf(mediaId));
                 return;
             }
-            const sectionNode = getParentSectionNode(target);
+            const sectionNode = getParentSectionNode(target) ?? (this.containerNode as HTMLElement | null);
             if (!sectionNode) return;
             const url = await storyGetUrl(target, sectionNode);
             if (url) {
@@ -246,7 +243,7 @@ export class StoriesPageHandler implements PageHandler {
 
         const videos = wrapperDiv.querySelectorAll('video');
         for (let i = 0; i < videos.length; i++) {
-            const videoPlayerMaskDiv = videos[i].closest("section")?.querySelector('div[role="group"]')
+            const videoPlayerMaskDiv = (videos[i].closest("section") ?? wrapperDiv).querySelector('div[role="group"]')
             if (videoPlayerMaskDiv instanceof HTMLDivElement) {
                 handleVideoMaskClip(videoPlayerMaskDiv, videos[i], {
                     onVolumeChange: handleStoriesVideoVolumeChange,

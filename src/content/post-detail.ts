@@ -4,6 +4,7 @@ import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab } from './
 import { getMediaName } from './utils/filename';
 import { MediaType } from "../constants";
 import { storageCache } from './utils/storage';
+import { getCarouselIndex } from './utils/anchors';
 
 async function fetchVideoURL(containerNode: HTMLElement, videoElem: HTMLVideoElement) {
     const poster = videoElem.getAttribute('poster');
@@ -62,24 +63,7 @@ async function getUrl(containerNode: HTMLElement) {
         }
     } else {
         // multiple media
-        const idxFromUrl = new URLSearchParams(window.location.search).get('img_index');
-        if (idxFromUrl) {
-            mediaIndex = +idxFromUrl - 1
-        } else {
-            let dotsList;
-            if (checkType() === 'pc') {
-                dotsList = isPostDetailWithNameInUrl
-                    ? containerNode.querySelectorAll('article>div>div:nth-child(1)>div>div:nth-child(2)>div')
-                    : containerNode.querySelectorAll('div[role=button]>div>div>div>div>div>div:nth-child(2)>div');
-            } else {
-                dotsList = containerNode.querySelectorAll(`article>div>div:nth-child(2)>div>div:nth-child(2)>div`);
-            }
-            mediaIndex = [...dotsList].findIndex((i) => i.classList.length === 2);
-            if (mediaIndex == -1) {
-                console.warn("No media index found.");
-                mediaIndex = 0
-            }
-        }
+        mediaIndex = getCarouselIndex(containerNode, window.location.search);
 
         res = await getUrlFromInfoApi(containerNode, mediaIndex);
         url = res?.url;

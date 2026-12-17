@@ -4,7 +4,7 @@ import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab, } from '.
 import { getMediaName } from './utils/filename';
 import { getCurrentStepFromDotsList, getParentArticleNode } from "./utils/dom";
 import { CLASS_CUSTOM_BUTTON, MediaType, tagIconSelector } from "../constants";
-import { findActionRow } from "./utils/anchors";
+import { findActionRow, getCarouselIndex } from "./utils/anchors";
 import { storageCache } from './utils/storage';
 import type { IconColor } from '../types/global';
 import { handleVideoMaskClip } from "./utils/video";
@@ -65,40 +65,7 @@ async function postGetUrl(articleNode: HTMLElement) {
     } else {
         // multiple media
         const isPostView = window.location.pathname.startsWith('/p/');
-        const idxFromUrl = new URLSearchParams(window.location.search).get('img_index');
-        if (idxFromUrl) {
-            mediaIndex = +idxFromUrl - 1
-        } else {
-            let dotsList
-            if (isPostView) {
-                dotsList = articleNode.querySelectorAll(`:scope>div>div:nth-child(1)>div>div>div:nth-child(2)>div`);
-            } else {
-                if (checkType() === 'pc') {
-                    dotsList = articleNode.querySelector('button[aria-current]')?.parentNode?.children || []
-                } else {
-                    dotsList = articleNode.querySelectorAll(`:scope > div > div:nth-child(2) > div>div>div>div>div>div>div:nth-child(2)>div`);
-                }
-            }
-            // if get dots list fail, try get img url from img element attribute
-            if (dotsList.length === 0) {
-                console.warn("cannot get dotsList!")
-                const imgList = articleNode.querySelectorAll(`${isPostView ? ':scope>div>div:nth-child(1)' : ''} li img`);
-                const { x, right } = articleNode.getBoundingClientRect();
-                for (const item of [...imgList]) {
-                    const rect = item.getBoundingClientRect();
-                    if (rect.x > x && rect.right < right) {
-                        url = item.getAttribute('src');
-                        return { url };
-                    }
-                }
-                return null;
-            }
-            mediaIndex = getCurrentStepFromDotsList(dotsList)  // pc feed page
-            if (mediaIndex == -1) {
-                console.warn("No media index found.");
-                mediaIndex = 0
-            }
-        }
+        mediaIndex = getCarouselIndex(articleNode, window.location.search);
         res = await getUrlFromInfoApi(articleNode, mediaIndex);
         url = res?.url;
         if (!url) {

@@ -9,7 +9,7 @@ import { handleVideoMaskClip } from "./utils/video";
 import { addCustomBtn } from './button';
 import type { PageHandler } from './handlers';
 import { storageCache } from "./utils/storage";
-import { findActionRow } from "./utils/anchors";
+import { findActionRow, getCarouselIndex } from "./utils/anchors";
 
 async function fetchVideoURL(containerNode: HTMLElement, videoElem: HTMLVideoElement) {
     const poster = videoElem.getAttribute('poster');
@@ -69,15 +69,7 @@ async function getUrl() {
         }
     } else {
         // multiple media
-        let dotsList;
-        if (checkType() === 'pc') {
-            dotsList = isPostDetailWithNameInUrl
-                ? containerNode.querySelectorAll('article>div>div:nth-child(1)>div>div:nth-child(2)>div')
-                : containerNode.querySelectorAll('div[role=button]>div>div>div>div:nth-child(2)>div');
-        } else {
-            dotsList = containerNode.querySelectorAll(`div[role=button][aria-hidden="true"][tabindex="0"]>div>div>div>div:nth-child(2)>div`);
-        }
-        const mediaIndex = [...dotsList].findIndex((i) => i.classList.length === 2);
+        const mediaIndex = getCarouselIndex(containerNode, window.location.search);
         res = await getUrlFromInfoApi(containerNode, mediaIndex);
         url = res?.url;
         if (!url) {
