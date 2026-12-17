@@ -8,13 +8,13 @@ Results of each check. "Test profile" means desktop Firefox 162 with an Android 
 | 2 | Video downloads (reel and post video) | pass (reel, 16 MB mp4) | |
 | 3 | Carousel: current slide downloads, name carries `_N` | pass (slide 1, slide 3) | |
 | 4 | Reel in the reels feed and on its own page | pass (both) | |
-| 5 | Story with several items | **not tested** (opening a story is visible to the poster) | |
+| 5 | Story with several items | pass for one story from the home tray (item 3 downloaded as `account-id_3-date.mp4`); other items and image stories not tried | |
 | 6 | Highlight, including a video highlight | pass (7 MB mp4) | |
 | 7 | Profile picture is full size | pass (1080x1080) | |
 | 8 | Filename template and index setting | pass | |
 | 9 | ZIP of a carousel (desktop layout only, the button is hidden on mobile) | pass on a directly loaded post, 11 files plus `caption.txt`; fails inside the desktop dialog (upstream layout) | n/a |
 | 10 | Browsing feels normal; video controls work when on and change nothing when off | pass | |
-| 11 | Threads smoke test | **not tested** | |
+| 11 | Threads smoke test | pass signed out: a video on the public `@instagram` profile downloaded; the signed in feed was not tried because this profile has no Threads login | |
 
 On the phone, also confirm: the file lands in the Downloads folder, the toolbar popup opens, a changed setting is still there after restarting Firefox, and a failed download shows a short message at the bottom of the page instead of nothing.
 
