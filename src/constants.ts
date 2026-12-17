@@ -9,6 +9,7 @@ export const CONFIG_LIST = [
     'setting_enable_datetime_format',
     'setting_format_filename',
     'setting_format_datetime',
+    'setting_debug',
 ];
 
 export enum MediaType {
@@ -21,6 +22,19 @@ export enum MediaType {
 
 export const DEFAULT_FILENAME_FORMAT = `{username}-{id}-{datetime}`;
 export const DEFAULT_DATETIME_FORMAT = 'YYYYMMDD_HHmmss';
+
+/** Every flag is on by default, except debug logging. */
+export const DEFAULT_SETTINGS: Record<string, boolean | string> = Object.fromEntries(
+    CONFIG_LIST.map((key) => [
+        key,
+        key === 'setting_format_filename' ? DEFAULT_FILENAME_FORMAT : key === 'setting_format_datetime' ? DEFAULT_DATETIME_FORMAT : key !== 'setting_debug',
+    ])
+);
+
+/** The defaults for keys that are not stored yet. A stored value, including false, is never replaced. */
+export function fillDefaults(existing: Record<string, unknown>): Record<string, boolean | string> {
+    return Object.fromEntries(Object.entries(DEFAULT_SETTINGS).filter(([key]) => existing[key] === undefined));
+}
 
 
 export const CLASS_CUSTOM_BUTTON = 'custom-btn';

@@ -1,28 +1,10 @@
-import {
-    CONFIG_LIST,
-    DEFAULT_DATETIME_FORMAT,
-    DEFAULT_FILENAME_FORMAT,
-    MESSAGE_OPEN_URL,
-    MESSAGE_ZIP_DOWNLOAD
-} from '../constants';
+import { CONFIG_LIST, fillDefaults, MESSAGE_OPEN_URL, MESSAGE_ZIP_DOWNLOAD } from '../constants';
 import type { ReelsMedia } from '../types/global';
 import { findValueByKey, limitMapSize, saveHighlights, saveProfileReel, saveReels, saveStories } from './fn';
 
 browser.runtime.onInstalled.addListener(async () => {
     // 1. Initialize default settings
-    const result = await browser.storage.sync.get(CONFIG_LIST);
-    const defaults: Record<string, any> = {
-        setting_format_filename: DEFAULT_FILENAME_FORMAT,
-        setting_format_datetime: DEFAULT_DATETIME_FORMAT,
-    };
-
-    const updates: Record<string, any> = {};
-    CONFIG_LIST.forEach((i) => {
-        if (result[i] === undefined) {
-            updates[i] = defaults[i] ?? true;
-        }
-    });
-
+    const updates = fillDefaults(await browser.storage.sync.get(CONFIG_LIST));
     if (Object.keys(updates).length > 0) {
         await browser.storage.sync.set(updates);
     }

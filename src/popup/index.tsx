@@ -14,6 +14,7 @@ function App() {
    const [useIndexing, setUseIndexing] = useState<boolean>(true);
    const [enableDatetimeFormat, setEnableDatetimeFormat] = useState<boolean>(true);
    const [enableZipDownload, setEnableZipDownload] = useState<boolean>(true);
+   const [debug, setDebug] = useState<boolean>(false);
 
    const [fileNameFormat, setFileNameFormat] = useState<string>(DEFAULT_FILENAME_FORMAT);
    const [dateTimeFormat, setDateTimeFormat] = useState<string>(DEFAULT_DATETIME_FORMAT);
@@ -30,6 +31,7 @@ function App() {
          setUseIndexing(!!res.setting_format_use_indexing);
          setEnableDatetimeFormat(!!res.setting_enable_datetime_format);
          setEnableZipDownload(!!res.setting_show_zip_download_icon);
+         setDebug(!!res.setting_debug);
 
          setFileNameFormat(res.setting_format_filename || DEFAULT_FILENAME_FORMAT);
          setDateTimeFormat(res.setting_format_datetime || DEFAULT_DATETIME_FORMAT);
@@ -143,6 +145,9 @@ function App() {
 
                <h2>Threads Settings</h2>
                <SettingItem value={threads} setValue={setThreads} label="Enable Threads Download" id="setting_enable_threads" />
+
+               <h2>Advanced</h2>
+               <SettingItem value={debug} setValue={setDebug} label="Debug logging (shows capture steps in the console)" id="setting_debug" />
             </div>
          </main>
       </>
