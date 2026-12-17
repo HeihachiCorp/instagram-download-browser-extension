@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
+import { downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { getMediaName } from './utils/filename';
 import type { Stories } from '../types/stories';
 import type { ReelsMedia } from '../types/global';

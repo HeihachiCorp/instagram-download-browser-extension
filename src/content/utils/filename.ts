@@ -25,7 +25,8 @@ export function getMediaName(url: string) {
 
 /** Replaces characters that file systems reject; never returns an empty name. */
 export function sanitiseFilename(name: string): string {
-    const cleaned = name.replace(/[\/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^[. ]+|[. ]+$/g, '');
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what must go
+    const cleaned = name.replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_').replace(/^[. ]+|[. ]+$/g, '');
     return cleaned || 'download';
 }
 
@@ -77,7 +78,8 @@ export const getFilenameFromUrl = async ({ url, username, datetime, id, index, t
 
     let filename = processedId;
 
-    if (username && datetime && id) {
+    // An unknown date (a missing taken_at gives an Invalid Date) must not end up in the name.
+    if (username && datetime && dayjs(datetime).isValid() && id) {
         const formattedDatetime = setting_enable_datetime_format
             ? dayjs(datetime).format(setting_format_datetime)
             : dayjs(datetime).unix().toString();

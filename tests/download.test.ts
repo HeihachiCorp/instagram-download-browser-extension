@@ -85,3 +85,9 @@ test('downloadResource shows a toast when the request itself fails', async () =>
     await downloadResource({ url: 'https://x/y/z.jpg', id: '1' }, { fetchImpl: async () => { throw new Error('blocked'); }, doc: dom });
     assert.match(dom.getElementById('igdl-toast')?.textContent ?? '', /blocked/);
 });
+
+test('an invalid datetime never reaches the file name', async () => {
+    const name = await getFilenameFromUrl({ url: 'https://x/y/1.jpg', username: 'alice', id: '42', datetime: dayjs.unix(undefined as unknown as number) });
+    assert.ok(!name.includes('Invalid'), name);
+    assert.equal(name, '42');
+});

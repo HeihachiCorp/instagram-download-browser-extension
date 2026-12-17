@@ -27,7 +27,7 @@ async function handleZipFirefox(articleNode: HTMLElement) {
                 const filename = await getFilenameFromUrl({
                     url: url,
                     username: resource.owner?.username || ownerOf(data),
-                    datetime: dayjs.unix(resource.taken_at),
+                    datetime: dayjs.unix(resource.taken_at ?? data.taken_at),
                     id: resource.pk,
                     index: index + 1,
                     type: MediaType.Post,
@@ -106,7 +106,7 @@ async function handleZipChrome(articleNode: HTMLElement) {
             const filename = await getFilenameFromUrl({
                 url: url,
                 username: resource.owner?.username || ownerOf(data),
-                datetime: dayjs.unix(resource.taken_at),
+                datetime: dayjs.unix(resource.taken_at ?? data.taken_at),
                 id: resource.pk,
                 index: i + 1,
             });

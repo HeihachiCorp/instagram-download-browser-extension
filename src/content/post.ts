@@ -1,8 +1,8 @@
 import dayjs from 'dayjs';
 import { reportFailure } from './utils/resolve';
-import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab, } from './utils/fn';
+import { downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { getMediaName } from './utils/filename';
-import { getCurrentStepFromDotsList, getParentArticleNode } from "./utils/dom";
+import { getParentArticleNode } from "./utils/dom";
 import { CLASS_CUSTOM_BUTTON, MediaType, tagIconSelector } from "../constants";
 import { findActionRow, getCarouselIndex } from "./utils/anchors";
 import { posterFromArticle } from './utils/names';

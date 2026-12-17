@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { reportFailure } from './utils/resolve';
-import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
+import { downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { DownloadParams, getMediaName } from './utils/filename';
 import { ProfileReel } from '../types/profileReel';
 import { CLASS_CUSTOM_BUTTON, MediaType } from "../constants";
@@ -42,8 +42,6 @@ async function getUrl() {
     const containerNode = document.querySelector<HTMLElement>('section main');
     if (!containerNode) return;
 
-    const pathnameList = window.location.pathname.split('/').filter((e) => e);
-    const isPostDetailWithNameInUrl = pathnameList.length === 3 && pathnameList[1] === 'p';
 
     const mediaList = containerNode.querySelectorAll('li[style][class]');
 
