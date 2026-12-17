@@ -6,19 +6,25 @@ import * as esbuild from 'esbuild';
 import { sassPlugin } from 'esbuild-sass-plugin';
 
 const platform = argv[2];
+const watch = argv.includes('--watch');
+
+if (platform !== 'firefox') {
+   console.error('usage: node esbuild.config.mjs firefox [--watch]');
+   process.exit(1);
+}
 
 try {
    await rm(`dist/${platform}`, { recursive: true });
 } catch { }
 
-const entryPoints = ['src/content/index.ts', 'src/content/loader.ts', 'src/popup/index.tsx', 'src/options/index.ts', 'src/mute-lock.ts'];
-
-if (platform === 'chrome') {
-   entryPoints.push('src/background/chrome.ts', 'src/xhr.ts', 'src/inject.ts');
-}
-if (platform === 'firefox') {
-   entryPoints.push('src/background/firefox.ts');
-}
+const entryPoints = [
+   'src/content/index.ts',
+   'src/content/loader.ts',
+   'src/popup/index.tsx',
+   'src/options/index.ts',
+   'src/mute-lock.ts',
+   'src/background/firefox.ts',
+];
 
 const ctx = await esbuild.context({
    entryPoints,
@@ -51,4 +57,9 @@ const ctx = await esbuild.context({
    ],
 });
 
-ctx.watch();
+if (watch) {
+   await ctx.watch();
+} else {
+   await ctx.rebuild();
+   await ctx.dispose();
+}

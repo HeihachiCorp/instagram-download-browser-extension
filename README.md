@@ -1,7 +1,6 @@
 # Instagram Download Browser Extension
 
-Install on [Chrome](https://chrome.google.com/webstore/detail/media-resources-enhancer/oejjpeobjicdpgaijialfpfcbdnanajk)
-or [Firefox](https://addons.mozilla.org/addon/ins-downloader/)
+This is a personal Firefox-only fork of [TheKonka/instagram-download-browser-extension](https://github.com/TheKonka/instagram-download-browser-extension) (MIT, copyright konka). It targets Firefox 128 or later, including Firefox for Android, and is not published to any store.
 
 ![image](https://github.com/TheKonka/instagram-download-browser-extension/assets/22173084/3ee34a30-5747-4a98-a129-bf030182f1d8)
 ![image](https://github.com/TheKonka/instagram-download-browser-extension/assets/22173084/f6988f38-46fc-4c9c-a37e-35a25e71dbe4)
@@ -39,15 +38,12 @@ This project uses [pnpm](https://pnpm.io/) and [esbuild](https://esbuild.github.
    pnpm install
    ```
 
-2. Build for Chrome:
-   ```bash
-   pnpm run build:chrome
-   ```
-
-3. Build for Firefox:
+2. Build (one-shot, output in `dist/firefox`):
    ```bash
    pnpm run build:ff
    ```
+
+   Use `pnpm run build:ff:watch` to rebuild on change.
 
 ### Thanks
 

@@ -1,15 +1,14 @@
 {
   "name": "instagram-download-browser-extension",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "description": "",
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build:chrome": "npx tsc --noEmit && node esbuild.config.mjs chrome",
-    "build:ff": "npx tsc --noEmit && node esbuild.config.mjs firefox",
-    "android": "node ./node_modules/web-ext/bin/web-ext.js run -t firefox-android --android-device=5e843fe4 --firefox-apk org.mozilla.fenix --source-dir ./dist/firefox",
+    "build:ff": "node node_modules/typescript/bin/tsc --noEmit && node esbuild.config.mjs firefox",
     "test": "node scripts/test.mjs",
-    "lint": "npx eslint --fix"
+    "lint": "npx eslint --fix",
+    "build:ff:watch": "node esbuild.config.mjs firefox --watch"
   },
   "keywords": [
     "Instagram",

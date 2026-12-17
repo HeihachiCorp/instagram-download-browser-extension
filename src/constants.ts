@@ -22,7 +22,6 @@ export enum MediaType {
 export const DEFAULT_FILENAME_FORMAT = `{username}-{id}-{datetime}`;
 export const DEFAULT_DATETIME_FORMAT = 'YYYYMMDD_HHmmss';
 
-export const EXTENSION_ID = 'oejjpeobjicdpgaijialfpfcbdnanajk';
 
 export const CLASS_CUSTOM_BUTTON = 'custom-btn';
 
