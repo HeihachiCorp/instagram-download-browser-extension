@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const USERNAME_KEYS = new Set(['username', 'owner_username']);
-const TEXT_KEYS = new Set(['full_name', 'biography', 'text', 'title', 'accessibility_caption', 'name', 'pronouns']);
+const TEXT_KEYS = new Set(['full_name', 'biography', 'text', 'text_translation', 'title', 'accessibility_caption', 'name', 'pronouns']);
 const CODE_KEYS = new Set(['code', 'shortcode']);
 const ID_KEY = /(^|_)id$|^pk$|_pk$/;
 const PREFIX = 'for (;;);';
@@ -67,12 +67,15 @@ export default function sanitise(input: unknown): unknown {
             return usernames.get(s)!;
         }
         if (TEXT_KEYS.has(key)) return `text ${++textCounter}`;
+        if (/dash_manifest$/.test(key)) return '<MPD/>';
         if (CODE_KEYS.has(key)) {
             if (!codes.has(s)) codes.set(s, `C${codes.size + 1}`.padEnd(s.length, 'x').slice(0, Math.max(s.length, 3)));
             return codes.get(s)!;
         }
         if (/^https?:\/\//.test(s)) return url(s);
-        return mapDigits(mapUsernames(s));
+        return mapDigits(mapUsernames(s))
+            .replace(/https?:\/\/[^\s"'<>\\]+/g, 'https://scontent.invalid/u')
+            .replace(/@[\w.]+/g, '@user_x');
     };
 
     const embeddedJson = (s: string): string | null => {

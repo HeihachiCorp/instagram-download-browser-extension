@@ -61,6 +61,16 @@ test('scrubs a username that only appears inside a string body', () => {
     assert.ok(!out[0].body.includes('99887766554433'));
 });
 
+test('redacts @handles and URLs inside free text, translations and dash manifests', () => {
+    const out = sanitise({
+        text_translation: 'Winner @heisman_x picked',
+        note: 'thanks @some.handle_1 see https://cdn.example.com/a/b.jpg?sig=SECRET now',
+        video_dash_manifest: '<MPD><BaseURL>https://cdn.example.com/v.mp4?sig=SECRET</BaseURL></MPD>',
+    }) as any;
+    const text = JSON.stringify(out);
+    for (const secret of ['heisman_x', 'some.handle_1', 'cdn.example.com', 'SECRET']) assert.ok(!text.includes(secret), `leaked: ${secret}`);
+});
+
 test('leaves non-identifying values alone', () => {
     const out = sanitise(sample()) as any;
     assert.equal(out.taken_at, 1700000000);
