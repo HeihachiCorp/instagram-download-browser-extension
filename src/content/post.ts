@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab, } from './utils/fn';
 import { getMediaName } from './utils/filename';
 import { getCurrentStepFromDotsList, getParentArticleNode } from "./utils/dom";
@@ -173,7 +174,7 @@ export async function postOnClicked(target: HTMLAnchorElement) {
             openInNewTab(url);
         }
     } catch (e: any) {
-        alert('post get media failed!');
+        reportFailure({ step: 'media', detail: 'post: could not find the media' });
         console.log(`Uncaught in postOnClicked(): ${e}\n${e.stack}`);
     }
 }

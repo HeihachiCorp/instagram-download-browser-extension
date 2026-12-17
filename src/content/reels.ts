@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, fetchHtml, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { DownloadParams, getMediaName } from './utils/filename';
 import type { Reels } from '../types/reels';
@@ -105,7 +106,7 @@ export class ReelsPageHandler implements PageHandler {
                 id: getMediaName(res.url),
             });
         } catch (e: any) {
-            alert('Reels Download Failed!');
+            reportFailure({ step: 'media', detail: 'reel: could not find the media' });
             console.log(`Uncaught in postDetailOnClicked(): ${e}\n${e.stack}`);
             return;
         }

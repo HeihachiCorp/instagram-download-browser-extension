@@ -1,6 +1,19 @@
 import { MESSAGE_OPEN_URL } from '../../constants';
 import { DownloadParams, getFilenameFromUrl } from './filename';
 
+import { debugLog } from './debug';
+import {
+    clearFailure,
+    extractAppId,
+    extractMediaId,
+    fetchMediaInfo,
+    findShortcode,
+    hasMedia,
+    lookupCaptured,
+    noteFailure,
+    ownerOf,
+    pickCarouselItem,
+} from './resolve';
 import { storageCache } from './storage';
 
 export async function openInNewTab(url: string) {
@@ -27,114 +40,65 @@ async function forceDownload(blob: string, filename: string, extension: string) 
     }, 100);
 }
 
-const mediaInfoCache: Map<string, any> = new Map(); // key: media id, value: info json
-const mediaIdCache: Map<string, string> = new Map(); // key: post id, value: media id
+const mediaInfoCache: Map<string, any> = new Map(); // key: media id, value: media item
+const mediaIdCache: Map<string, string> = new Map(); // key: shortcode, value: media id
 
-const findAppId = () => {
-    const appIdPattern = /"X-IG-App-ID":"([\d]+)"/;
-    const bodyScripts: NodeListOf<HTMLScriptElement> = document.querySelectorAll('body > script');
-    for (let i = 0; i < bodyScripts.length; ++i) {
-        const match = bodyScripts[i].text.match(appIdPattern);
-        if (match) return match[1];
+async function findMediaId(shortcode: string): Promise<string | null> {
+    const story = window.location.href.match(/www.instagram.com\/stories\/[^/]+\/(\d+)/);
+    if (story) return story[1];
+    if (!mediaIdCache.has(shortcode)) {
+        const html = await (await fetch(`https://www.instagram.com/p/${shortcode}/`)).text();
+        const id = extractMediaId(html);
+        if (!id) return null;
+        mediaIdCache.set(shortcode, id);
     }
-    console.log('Cannot find app id');
-    return null;
-};
-
-function findPostId(articleNode: HTMLElement) {
-    const pathname = window.location.pathname;
-    if (pathname.startsWith('/reels/')) {
-        return pathname.split('/')[2];
-    } else if (pathname.startsWith('/stories/')) {
-        return pathname.split('/')[3];
-    } else if (pathname.startsWith('/reel/')) {
-        return pathname.split('/')[2];
-    }
-    const postIdPattern = /\/p\/([^/]+)\//;
-    const aNodes = articleNode.querySelectorAll('a');
-    for (let i = 0; i < aNodes.length; ++i) {
-        const link = aNodes[i].getAttribute('href');
-        if (link) {
-            const match = link.match(postIdPattern);
-            if (match) return match[1];
-            const arr = link.split('/').filter(e => e);
-            if (arr.length === 3 && arr[1] === "reel") {
-                return arr[2]
-            }
-        }
-    }
-    return null;
+    return mediaIdCache.get(shortcode) ?? null;
 }
 
-const findMediaId = async (postId: string) => {
-    const mediaIdPattern = /instagram:\/\/media\?id=(\d+)|["' ]media_id["' ]:["' ](\d+)["' ]/;
-    const match = window.location.href.match(/www.instagram.com\/stories\/[^/]+\/(\d+)/);
-    if (match) return match[1];
-    if (!mediaIdCache.has(postId)) {
-        const postUrl = `https://www.instagram.com/p/${postId}/`;
-        const resp = await fetch(postUrl);
-        const text = await resp.text();
-        const idMatch = text.match(mediaIdPattern);
-        if (!idMatch) return null;
-        let mediaId = null;
-        for (let i = 0; i < idMatch.length; ++i) {
-            if (idMatch[i]) mediaId = idMatch[i];
-        }
-        if (!mediaId) return null;
-        mediaIdCache.set(postId, mediaId);
-    }
-    return mediaIdCache.get(postId);
-};
-
 export const getImgOrVideoUrl = (item: Record<string, any>) => {
-    if ('video_versions' in item) {
+    if (Array.isArray(item.video_versions) && item.video_versions.length > 0) {
         return item.video_versions[0].url;
-    } else {
-        return item.image_versions2.candidates[0].url;
     }
+    return item.image_versions2.candidates[0].url;
 };
 
-export const getDataFromAPI = async (articleNode: HTMLElement) => {
+/** Resolves the media item for the post on screen: captured data first, then the info API. Notes why it failed and returns null. */
+export const getDataFromAPI = async (articleNode: HTMLElement): Promise<Record<string, any> | null> => {
+    clearFailure();
     try {
-        const appId = findAppId();
+        const hrefs = [...articleNode.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
+        const shortcode = findShortcode(window.location.pathname, hrefs);
+        if (!shortcode) {
+            noteFailure({ step: 'post-id', detail: 'no shortcode in the address or the post' });
+            return null;
+        }
+        const captured = await lookupCaptured(shortcode);
+        if (captured && hasMedia(captured)) {
+            debugLog('resolve', 'captured', shortcode);
+            return captured;
+        }
+        const appId = extractAppId([...document.querySelectorAll<HTMLScriptElement>('body > script')].map((s) => s.text));
         if (!appId) {
-            console.log('Cannot find appid');
+            noteFailure({ step: 'app-id', detail: 'no app id on the page' });
             return null;
         }
-        const postId = findPostId(articleNode);
-        if (!postId) {
-            console.log('Cannot find post id');
-            return null;
-        }
-        const mediaId = await findMediaId(postId);
+        const mediaId = captured?.pk ? String(captured.pk) : await findMediaId(shortcode);
         if (!mediaId) {
-            console.log('Cannot find media id');
+            noteFailure({ step: 'media-id', detail: 'no media id for ' + shortcode });
             return null;
         }
         if (!mediaInfoCache.has(mediaId)) {
-            const url = 'https://i.instagram.com/api/v1/media/' + mediaId + '/info/';
-            const resp = await fetch(url, {
-                method: 'GET',
-                headers: {
-                    Accept: '*/*',
-                    'X-IG-App-ID': appId,
-                },
-                credentials: 'include',
-                mode: 'cors',
-                referrerPolicy: 'no-referrer',
-            });
-
-            if (resp.status !== 200) {
-                console.log(`Fetch info API failed with status code: ${resp.status}`);
+            const result = await fetchMediaInfo({ appId, mediaId });
+            if (!result.ok) {
+                noteFailure(result.failure);
                 return null;
             }
-            const respJson = await resp.json();
-            mediaInfoCache.set(mediaId, respJson);
+            mediaInfoCache.set(mediaId, result.value);
         }
-        const infoJson = mediaInfoCache.get(mediaId);
-        return infoJson.items[0];
-    } catch (e: any) {
-        console.log(`Uncaught in getUrlFromInfoApi(): ${e}\n${e.stack}`);
+        debugLog('resolve', 'info-api', shortcode);
+        return mediaInfoCache.get(mediaId);
+    } catch (e) {
+        noteFailure({ step: 'parse', detail: String(e) });
         return null;
     }
 };
@@ -143,14 +107,14 @@ export const getUrlFromInfoApi = async (articleNode: HTMLElement, mediaIdx = 0):
     const data = await getDataFromAPI(articleNode);
     if (!data) return null;
 
-    if ('carousel_media' in data) {
+    if (Array.isArray(data.carousel_media) && data.carousel_media.length > 0) {
         // multi-media post
-        const item = data.carousel_media[Math.max(mediaIdx, 0)];
+        const item = pickCarouselItem<Record<string, any>>(data.carousel_media, mediaIdx);
         return {
             ...item,
             url: getImgOrVideoUrl(item),
             taken_at: data.taken_at,
-            owner: item.owner?.username || data.owner?.username || "unknown",
+            owner: item.owner?.username || ownerOf(data),
             coauthor_producers: data.coauthor_producers?.map((i: any) => i.username) || [],
             origin_data: data,
         };
@@ -159,7 +123,7 @@ export const getUrlFromInfoApi = async (articleNode: HTMLElement, mediaIdx = 0):
         return {
             ...data,
             url: getImgOrVideoUrl(data),
-            owner: data.owner?.username || "unknown",
+            owner: ownerOf(data),
             coauthor_producers: data.coauthor_producers?.map((i: any) => i.username) || [],
         };
     }

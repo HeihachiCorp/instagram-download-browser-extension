@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { getMediaName } from './utils/filename';
 import { MediaType } from "../constants";
@@ -152,7 +153,7 @@ export async function postDetailOnClicked(target: HTMLAnchorElement) {
             openInNewTab(url);
         }
     } catch (e: any) {
-        alert('Post Detail Download Failed!');
+        reportFailure({ step: 'media', detail: 'post: could not find the media' });
         console.log(`Uncaught in postDetailOnClicked(): ${e}\n${e.stack}`);
     }
 }

@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, openInNewTab } from './utils/fn';
 import { DownloadParams, getMediaName } from './utils/filename';
 import type { Highlight } from '../types/highlights';
@@ -135,5 +136,5 @@ export async function highlightsOnClicked(target: HTMLAnchorElement, containerNo
         }
     }
 
-    alert('download highlights failed!');
+    reportFailure({ step: 'media', detail: 'highlight: could not find the media' });
 }

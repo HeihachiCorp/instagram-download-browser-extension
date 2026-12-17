@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab } from './utils/fn';
 import { DownloadParams, getMediaName } from './utils/filename';
 import { ProfileReel } from '../types/profileReel';
@@ -231,7 +232,7 @@ export class ReelPageHandler implements PageHandler {
                 if (!document.querySelector('div[role=dialog]')) {
                     getDataFromScripts();
                 } else {
-                    alert('profile reel get media failed!');
+                    reportFailure({ step: 'media', detail: 'reel: could not find the media' });
                 }
             }
         }

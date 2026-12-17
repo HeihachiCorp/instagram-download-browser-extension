@@ -1,12 +1,17 @@
 import dayjs from "dayjs";
 import { MESSAGE_ZIP_DOWNLOAD } from "../../constants";
 import { getDataFromAPI, getImgOrVideoUrl } from "./fn";
+import { reportFailure } from "./resolve";
 import { getFilenameFromUrl } from "./filename";
 import { MediaType } from "../../constants";
 import { storageCache } from "./storage";
 
 async function handleZipFirefox(articleNode: HTMLElement) {
     const data = await getDataFromAPI(articleNode);
+    if (!data) {
+        reportFailure({ step: 'media', detail: 'zip: could not find the post media' });
+        return;
+    }
     const blobList = [];
     if (data.caption) {
         blobList.push({
@@ -81,6 +86,10 @@ async function handleZipFirefox(articleNode: HTMLElement) {
 async function handleZipChrome(articleNode: HTMLElement) {
     const { BlobReader, BlobWriter, TextReader, ZipWriter } = await import("@zip.js/zip.js");
     const data = await getDataFromAPI(articleNode);
+    if (!data) {
+        reportFailure({ step: 'media', detail: 'zip: could not find the post media' });
+        return;
+    }
     const zipFileWriter = new BlobWriter();
     const zipWriter = new ZipWriter(zipFileWriter);
     const { setting_format_replace_jpeg_with_jpg } = storageCache.settings;
