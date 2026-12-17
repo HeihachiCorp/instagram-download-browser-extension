@@ -1,0 +1,103 @@
+// Removes identifying data from a captured Instagram JSON dump while keeping its shape.
+// CLI (Node 24 strips the types itself): node scripts/sanitise.ts raw.json out.json
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const USERNAME_KEYS = new Set(['username', 'owner_username']);
+const TEXT_KEYS = new Set(['full_name', 'biography', 'text', 'title', 'accessibility_caption', 'name', 'pronouns']);
+const CODE_KEYS = new Set(['code', 'shortcode']);
+const ID_KEY = /(^|_)id$|^pk$|_pk$/;
+const PREFIX = 'for (;;);';
+
+function parseEmbedded(s: string): { prefix: string; value: unknown } | null {
+    const prefix = s.startsWith(PREFIX) ? PREFIX : '';
+    const rest = s.slice(prefix.length).trim();
+    if (!rest.startsWith('{') && !rest.startsWith('[')) return null;
+    try {
+        return { prefix, value: JSON.parse(rest) };
+    } catch {
+        return null;
+    }
+}
+
+export default function sanitise(input: unknown): unknown {
+    const usernames = new Map<string, string>();
+    const codes = new Map<string, string>();
+    const digits = new Map<string, string>();
+    let textCounter = 0;
+
+    // Pass 1: learn every username so it can be replaced wherever it appears.
+    const learnName = (x: string) => {
+        if (x && !usernames.has(x)) usernames.set(x, `user_${usernames.size + 1}`);
+    };
+    const learn = (v: unknown): void => {
+        if (Array.isArray(v)) return v.forEach(learn);
+        if (v && typeof v === 'object') {
+            for (const [k, x] of Object.entries(v)) {
+                if (USERNAME_KEYS.has(k) && typeof x === 'string') learnName(x);
+                else if (k === 'body' && typeof x === 'string') learn(parseEmbedded(x)?.value);
+                else learn(x);
+            }
+        }
+    };
+    learn(input);
+
+    const mapDigits = (s: string) =>
+        s.replace(/\d{8,}/g, (run) => {
+            if (!digits.has(run)) digits.set(run, '9' + String(digits.size + 1).padStart(run.length - 1, '0'));
+            return digits.get(run)!;
+        });
+
+    const mapUsernames = (s: string) => {
+        for (const [real, fake] of usernames) s = s.split(real).join(fake);
+        return s.replace(/^(\/stories\/(?:highlights\/)?)([^/]+)/, (_m, a: string, b: string) => a + (b === 'highlights' ? b : `user_x${b.length}`));
+    };
+
+    const url = (s: string) => {
+        try {
+            const segment = new URL(s).pathname.split('/').filter(Boolean).pop() ?? '';
+            return `https://scontent.invalid/${mapDigits(mapUsernames(segment))}`;
+        } catch {
+            return mapDigits(mapUsernames(s));
+        }
+    };
+
+    const str = (key: string, s: string): string => {
+        if (USERNAME_KEYS.has(key)) {
+            learnName(s);
+            return usernames.get(s)!;
+        }
+        if (TEXT_KEYS.has(key)) return `text ${++textCounter}`;
+        if (CODE_KEYS.has(key)) {
+            if (!codes.has(s)) codes.set(s, `C${codes.size + 1}`.padEnd(s.length, 'x').slice(0, Math.max(s.length, 3)));
+            return codes.get(s)!;
+        }
+        if (/^https?:\/\//.test(s)) return url(s);
+        return mapDigits(mapUsernames(s));
+    };
+
+    const embeddedJson = (s: string): string | null => {
+        const parsed = parseEmbedded(s);
+        return parsed ? parsed.prefix + JSON.stringify(walk('', parsed.value)) : null;
+    };
+
+    const walk = (key: string, v: unknown): unknown => {
+        if (typeof v === 'string') return (key === 'body' && embeddedJson(v)) || str(key, v);
+        if (typeof v === 'number') return ID_KEY.test(key) && Number.isInteger(v) && v >= 1e8 ? Number(mapDigits(String(v))) : v;
+        if (Array.isArray(v)) return v.map((x) => walk(key, x));
+        if (v && typeof v === 'object') {
+            return Object.fromEntries(Object.entries(v).map(([k, x]) => [mapUsernames(k), walk(k, x)]));
+        }
+        return v;
+    };
+
+    return walk('', input);
+}
+
+if (process.argv[1] && /sanitise\.ts$/.test(process.argv[1].replace(/\\/g, '/'))) {
+    const [, , inFile, outFile] = process.argv;
+    if (!inFile || !outFile) {
+        console.error('usage: node scripts/sanitise.ts <raw.json> <out.json>');
+        process.exit(1);
+    }
+    writeFileSync(outFile, JSON.stringify(sanitise(JSON.parse(readFileSync(inFile, 'utf8'))), null, 1));
+}
