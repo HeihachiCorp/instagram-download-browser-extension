@@ -4,9 +4,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const USERNAME_KEYS = new Set(['username', 'owner_username']);
 const TEXT_KEYS = new Set(['full_name', 'biography', 'text', 'text_translation', 'title', 'accessibility_caption', 'name', 'pronouns']);
-const CODE_KEYS = new Set(['code', 'shortcode']);
+const CODE_KEY = /(^|_)(short)?code$/;
+const TOKEN_KEY = /token|cursor|cache_key|tracking|signature|(^|_)sig$|nonce/i;
+const ASSET_EXT = /\.(jpe?g|png|webp|mp4|heic|gif)$/i;
 const ID_KEY = /(^|_)id$|^pk$|_pk$/;
 const PREFIX = 'for (;;);';
+
+// Long tokens with no spaces (base64 cursors, tracking tokens, hashes). Paths and numeric ids are not opaque.
+function isOpaque(s: string): boolean {
+    return s.length >= 20 && !s.startsWith('/') && !/^\d+(_\d+)*$/.test(s) && /^[A-Za-z0-9+/_=.:-]+$/.test(s);
+}
 
 function parseEmbedded(s: string): { prefix: string; value: unknown } | null {
     const prefix = s.startsWith(PREFIX) ? PREFIX : '';
@@ -23,6 +30,8 @@ export default function sanitise(input: unknown): unknown {
     const usernames = new Map<string, string>();
     const codes = new Map<string, string>();
     const digits = new Map<string, string>();
+    const assets = new Map<string, string>();
+    const opaques = new Map<string, string>();
     let textCounter = 0;
 
     // Pass 1: learn every username so it can be replaced wherever it appears.
@@ -55,7 +64,8 @@ export default function sanitise(input: unknown): unknown {
     const url = (s: string) => {
         try {
             const segment = new URL(s).pathname.split('/').filter(Boolean).pop() ?? '';
-            return `https://scontent.invalid/${mapDigits(mapUsernames(segment))}`;
+            if (!assets.has(segment)) assets.set(segment, `asset_${assets.size + 1}${segment.match(ASSET_EXT)?.[0] ?? ''}`);
+            return `https://scontent.invalid/${assets.get(segment)}`;
         } catch {
             return mapDigits(mapUsernames(s));
         }
@@ -68,11 +78,16 @@ export default function sanitise(input: unknown): unknown {
         }
         if (TEXT_KEYS.has(key)) return `text ${++textCounter}`;
         if (/dash_manifest$/.test(key)) return '<MPD/>';
-        if (CODE_KEYS.has(key)) {
+        if (CODE_KEY.test(key)) {
             if (!codes.has(s)) codes.set(s, `C${codes.size + 1}`.padEnd(s.length, 'x').slice(0, Math.max(s.length, 3)));
             return codes.get(s)!;
         }
+        if (TOKEN_KEY.test(key)) return 'redacted';
         if (/^https?:\/\//.test(s)) return url(s);
+        if (isOpaque(s)) {
+            if (!opaques.has(s)) opaques.set(s, `opaque_${opaques.size + 1}`);
+            return opaques.get(s)!;
+        }
         return mapDigits(mapUsernames(s))
             .replace(/https?:\/\/[^\s"'<>\\]+/g, 'https://scontent.invalid/u')
             .replace(/@[\w.]+/g, '@user_x');

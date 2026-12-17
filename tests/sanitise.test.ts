@@ -40,9 +40,13 @@ test('maps the same id to the same value everywhere and not to itself', () => {
     assert.equal(out.pk.length, '1234567890123'.length);
 });
 
-test('keeps the last path segment of a URL and drops host and query', () => {
+test('replaces a URL with a numbered asset name that keeps only the extension', () => {
     const out = sanitise(sample()) as any;
-    assert.equal(out.image_versions2.candidates[0].url, 'https://scontent.invalid/abc_n.jpg');
+    const candidate = out.image_versions2.candidates[0].url;
+    assert.match(candidate, /^https:\/\/scontent\.invalid\/asset_\d+\.jpg$/);
+    assert.notEqual(candidate, out.user.profile_pic_url);
+    const same = sanitise({ a: 'https://h/x/abc_n.jpg?q=1', b: 'https://other/y/abc_n.jpg' }) as any;
+    assert.equal(same.a, same.b);
 });
 
 test('sanitises JSON carried inside a string body and keeps its for(;;); prefix', () => {
@@ -69,6 +73,37 @@ test('redacts @handles and URLs inside free text, translations and dash manifest
     }) as any;
     const text = JSON.stringify(out);
     for (const secret of ['heisman_x', 'some.handle_1', 'cdn.example.com', 'SECRET']) assert.ok(!text.includes(secret), `leaked: ${secret}`);
+});
+
+test('redacts opaque tokens whose decoded form carries an id', () => {
+    const encoded = Buffer.from(JSON.stringify({ viewer: '1234567890123', ts: 1700000000 })).toString('base64');
+    const out = sanitise({
+        organic_tracking_token: encoded,
+        end_cursor: 'short',
+        client_cache_key: 'MzAwMDAwMDAwMDAwMDAwMDAwMA==.2',
+        edges: [{ node: { logging_info_token: encoded } }],
+    });
+    const text = JSON.stringify(out);
+    assert.ok(!text.includes(encoded));
+    assert.ok(!text.includes('short'));
+    assert.ok(!text.includes('MzAwMDAw'));
+    assert.deepEqual(Object.keys(out as object), ['organic_tracking_token', 'end_cursor', 'client_cache_key', 'edges']);
+});
+
+test('redacts any long opaque string but keeps paths and numeric ids usable', () => {
+    const opaque = 'QWxhZGRpbjpvcGVuIHNlc2FtZQ' + 'x'.repeat(10);
+    const out = sanitise({ blob: opaque, pathname: '/ajax/bulk-route-definitions/', strong_id__: '3000000000000000000_1234567890' }) as any;
+    assert.ok(!JSON.stringify(out).includes('QWxhZGRpbjpvcGVuIHNlc2FtZQ'));
+    assert.equal(out.pathname, '/ajax/bulk-route-definitions/');
+    assert.match(out.strong_id__, /^\d+_\d+$/);
+    assert.ok(!out.strong_id__.includes('3000000000000000000'));
+});
+
+test('maps every key ending in code, not just code and shortcode', () => {
+    const out = sanitise({ media_code: 'CxYz123abcd', code: 'CxYz123abcd', codecs: 'avc1.64001f' }) as any;
+    assert.ok(!JSON.stringify(out).includes('CxYz123abcd'));
+    assert.equal(out.media_code, out.code);
+    assert.equal(out.codecs, 'avc1.64001f');
 });
 
 test('leaves non-identifying values alone', () => {
