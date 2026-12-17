@@ -9,6 +9,7 @@ import { handleVideoMaskClip } from "./utils/video";
 import { addCustomBtn } from './button';
 import type { PageHandler } from './handlers';
 import { storageCache } from "./utils/storage";
+import { findActionRow } from "./utils/anchors";
 
 async function fetchVideoURL(containerNode: HTMLElement, videoElem: HTMLVideoElement) {
     const poster = videoElem.getAttribute('poster');
@@ -115,10 +116,10 @@ export class ReelPageHandler implements PageHandler {
 
         const dialogNode = document.querySelector('div[role="dialog"]');
         const node = dialogNode || document;
-        const commentBtn = node.querySelector('path[d="M20.656 17.008a9.993 9.993 0 1 0-3.59 3.615L22 22Z"]');
         this.handleVideo(dialogNode);
-        if (commentBtn && node.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-            addCustomBtn(commentBtn.parentNode?.parentNode?.parentNode?.parentNode?.parentNode, iconColor, 'before');
+        const row = findActionRow(node);
+        if (row && node.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+            addCustomBtn(row, iconColor, 'before');
         }
     }
 

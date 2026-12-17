@@ -3,7 +3,8 @@ import { reportFailure } from './utils/resolve';
 import { checkType, downloadResource, getUrlFromInfoApi, openInNewTab, } from './utils/fn';
 import { getMediaName } from './utils/filename';
 import { getCurrentStepFromDotsList, getParentArticleNode } from "./utils/dom";
-import { CLASS_CUSTOM_BUTTON, likeIconSelector, MediaType, tagIconSelector } from "../constants";
+import { CLASS_CUSTOM_BUTTON, MediaType, tagIconSelector } from "../constants";
+import { findActionRow } from "./utils/anchors";
 import { storageCache } from './utils/storage';
 import type { IconColor } from '../types/global';
 import { handleVideoMaskClip } from "./utils/video";
@@ -212,13 +213,9 @@ export class PostPageHandler implements PageHandler {
                 .forEach((img) => (img.style.zIndex = '999'));
         }
 
-        const likeBtn = wrapperNode?.querySelector(likeIconSelector);
-        const btnsContainer =
-            document.querySelector('div[role="presentation"] section') ||
-            document.querySelector('main[role="main"] section') ||
-            likeBtn?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode;
-        if (btnsContainer instanceof HTMLElement && btnsContainer.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-            addCustomBtn(window.getComputedStyle(btnsContainer).display == "grid" ? btnsContainer.firstElementChild : btnsContainer, iconColor);
+        const row = findActionRow(dialogNode ?? document);
+        if (row && row.getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+            addCustomBtn(row, iconColor);
         }
     }
 

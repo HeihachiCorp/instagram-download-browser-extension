@@ -1,5 +1,6 @@
 import type { PageHandler } from "./handlers";
-import { CLASS_CUSTOM_BUTTON, likeIconSelector, tagIconSelector } from "../constants";
+import { CLASS_CUSTOM_BUTTON, tagIconSelector } from "../constants";
+import { findActionRow } from "./utils/anchors";
 import type { IconColor } from "../types/global";
 import { addCustomBtn } from "./button";
 import { postOnClicked } from "./post";
@@ -30,9 +31,9 @@ export class FeedPageHandler implements PageHandler {
                     img.style.zIndex = '999';
                 });
             }
-            const likeBtn = articleList[i].querySelector(likeIconSelector);
-            if (likeBtn && articleList[i].getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
-                addCustomBtn(likeBtn.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode?.parentNode, iconColor);
+            const row = findActionRow(articleList[i]);
+            if (row && articleList[i].getElementsByClassName(CLASS_CUSTOM_BUTTON).length === 0) {
+                addCustomBtn(row, iconColor);
             }
         }
     }
