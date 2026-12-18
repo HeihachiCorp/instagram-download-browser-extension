@@ -99,7 +99,7 @@ export function findProfileVideoTiles(root: ParentNode): HTMLElement[] {
 export function getCarouselIndex(root: ParentNode, search: string): number {
     for (const div of root.querySelectorAll('div')) {
         const dots = [...div.children];
-        if (dots.length < 2 || !dots.every((d) => d.tagName === 'DIV' && d.children.length === 0 && !d.textContent)) continue;
+        if (dots.length < 2 || !dots.every((d) => (d.tagName === 'DIV' || d.tagName === 'BUTTON') && d.children.length === 0 && !d.textContent)) continue;
         const marked = dots.findIndex((d) => d.getAttribute('aria-current') === 'step');
         if (marked >= 0) return marked;
         const counts = dots.map((d) => d.classList.length);

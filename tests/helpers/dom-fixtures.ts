@@ -59,6 +59,12 @@ export function profileTilesHtml(): string {
     );
 }
 
+/** The carousel position dots as the 2026 page renders them: empty buttons, the current one carries aria-current="step". */
+export function carouselButtonDotsHtml(count: number, current: number): string {
+    const dot = (i: number) => `<button class="x1 x2" type="button" aria-label="Go to slide ${i + 1}"${i === current ? ' aria-current="step"' : ''}></button>`;
+    return `<div class="media"><ul><li>slide</li></ul><div class="dots">${Array.from({ length: count }, (_, i) => dot(i)).join('')}</div></div>`;
+}
+
 /** The carousel position dots: the current dot has one more class than the others. */
 export function carouselDotsHtml(count: number, current: number, withAriaCurrent = false): string {
     const dot = (i: number) => `<div class="${i === current ? 'dot on' : 'dot'}"${withAriaCurrent && i === current ? ' aria-current="step"' : ''}></div>`;

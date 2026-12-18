@@ -42,7 +42,7 @@ test('ignores a section that only has one or two labelled buttons', () => {
 });
 
 import { findProfileHeaderMenu, findProfileVideoTiles, findReelRail, findStoryViewer, getCarouselIndex } from '../src/content/utils/anchors';
-import { carouselDotsHtml, profileHeaderHtml, profileTilesHtml, reelRailHtml, storyViewerHtml } from './helpers/dom-fixtures';
+import { carouselButtonDotsHtml, carouselDotsHtml, profileHeaderHtml, profileTilesHtml, reelRailHtml, storyViewerHtml } from './helpers/dom-fixtures';
 
 test('finds the vertical icon rail of a reel without any section element', () => {
     assert.equal(rowClass(findReelRail(page(reelRailHtml()))), 'rail');
@@ -98,6 +98,12 @@ test('getCarouselIndex prefers aria-current and falls back to 0 when nothing is 
     assert.equal(getCarouselIndex(page(carouselDotsHtml(5, 3, true)), ''), 3);
     assert.equal(getCarouselIndex(page('<div>no dots</div>'), ''), 0);
     assert.equal(getCarouselIndex(page('<div><div class="a"></div><div class="a"></div><div class="a"></div></div>'), ''), 0);
+});
+
+test('getCarouselIndex reads position dots that are buttons with aria-current', () => {
+    assert.equal(getCarouselIndex(page(carouselButtonDotsHtml(2, 1)), ''), 1);
+    for (const current of [0, 2, 4]) assert.equal(getCarouselIndex(page(carouselButtonDotsHtml(5, current)), ''), current);
+    assert.equal(getCarouselIndex(page(carouselButtonDotsHtml(5, 3)), '?img_index=1'), 3);
 });
 
 test('the reel rail finder never climbs out of the item it was given', () => {
