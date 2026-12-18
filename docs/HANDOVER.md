@@ -54,7 +54,7 @@ The manifest has `update_url` = `https://github.com/HeihachiCorp/instagram-downl
   3. Check `https://github.com/HeihachiCorp/instagram-download-browser-extension/releases/latest/download/updates.json` opens (it redirects to the asset).
 - Both files must be attached to every release. "latest" skips drafts and pre-releases, so do not mark a release as pre-release.
 - Lint a self hosted build with `--self-hosted`: `node node_modules/web-ext/bin/web-ext.js lint --self-hosted --source-dir dist/firefox` (without it the linter flags `update_url` as an error because it assumes a listing on addons.mozilla.org).
-- `gh release create` makes the tag `v<version>` on the default branch (`master`) unless it exists. The branch `firefox-android-revival` has not been pushed; push it first and add `--target firefox-android-revival` if you want the tag on the real code.
+- The tag `v<version>` must point at the signed code: tag the commit and push it (`git tag v<version>; git push origin v<version>`) before `gh release create`, which then reuses it. `v3.0.1` is already tagged on the real code.
 - Not verified on the phone: Firefox for Android's automatic update check for a side loaded add-on. If 3.0.2 does not arrive within two days, use "Check for updates" and tell me what the add-on page shows.
 - Never rotate the repo name or make it private: the link in `update_url` is baked into every installed copy.
 
@@ -73,7 +73,7 @@ The manifest has `update_url` = `https://github.com/HeihachiCorp/instagram-downl
 - Deferred (that is the full list): forged captures could point a download at a non-Instagram host (add a CDN host allowlist, extension allowlist, body size cap); every response is broadcast through `window.postMessage` to Instagram's own listeners (use a private `CustomEvent`, prefilter keys); explore tiles get cover buttons; turning the video setting off needs a page reload; highlights on Android read the page image before captured data; `img_index` beyond the slide count names a file `_99`; storage keeps full items (highlights twice, dash manifests); the hook adds a `load` listener per `open()`; dead `handleZipChrome`; the options/permission page is kept although host permissions read as granted.
 
 ## Where things are
-- Repo: `E:\Insta\instagram-download-browser-extension`, local branch `firefox-android-revival` (never pushed; remote is the owner's fork of the upstream project).
+- Repo: `E:\Insta\instagram-download-browser-extension`, local branch `firefox-android-revival` (pushed 2026-12-18 to the owner fork, tag v3.0.1).
 - Private, never committed: `E:\Insta\private\` (`signed\` the signed file; `ff-profile\` is created by the test window recipe above).
 - Background reading in the repo: `docs/superpowers/specs/` (design), `docs/superpowers/plans/` (plan), `docs/superpowers/findings/2026-12-phase0.md` (what Instagram looked like and why it broke), `docs/phone-checklist.md`.
 - Older code review: `E:\Insta\instagram-download-extension-code-notes.md`.
