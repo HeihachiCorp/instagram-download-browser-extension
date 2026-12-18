@@ -41,6 +41,7 @@
     "gecko": {
       "id": "{60a5efa8-7172-4776-a828-fb5cb6e1c628}",
       "strict_min_version": "128.0",
+      "update_url": "https://github.com/HeihachiCorp/instagram-download-browser-extension/releases/latest/download/updates.json",
       "data_collection_permissions": {
         "required": [
           "none"

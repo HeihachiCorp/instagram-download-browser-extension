@@ -6,7 +6,7 @@ Written 2026-12-17, when everything worked. Read this first if Instagram changes
 A personal, Firefox only fork of `TheKonka/instagram-download-browser-extension` (MIT). It adds Download, Open in new tab and (desktop only) ZIP buttons to Instagram's mobile web layout and to Threads. It runs on the owner's Firefox for Android (Release 162) and is installed from a signed, unlisted `.xpi`. It is not published anywhere.
 
 - Add-on id: `{60a5efa8-7172-4776-a828-fb5cb6e1c628}`. Name: "IG Downloader (personal build)". Needs Firefox 128 or later.
-- Version 3.0.0 is signed and installed. Mozilla refuses the same version twice, so raise `version` in `package.json` before each signing (next: 3.0.1).
+- Version 3.0.0 is signed and installed. 3.0.1 (carries the update link, see "Self update" below) is built but not yet signed. Mozilla refuses the same version twice, so raise `version` in `package.json` before each signing.
 - Signed file: `E:\Insta\private\signed\b397d224ec2e4305aba7-3.0.0.xpi`.
 - Owner result: every download type was tested on the phone and works.
 
@@ -14,8 +14,8 @@ A personal, Firefox only fork of `TheKonka/instagram-download-browser-extension`
 `src/page-hook.ts` runs in the page's own world (manifest `world: "MAIN"`, document_start) and wraps `fetch` and `XMLHttpRequest`. It posts a copy of watched responses with `window.postMessage`. `src/capture-receiver.ts` (document_start content script) forwards them to the background page. The background (`src/background/firefox.ts`) parses them (`src/shared/capture.ts`, by response shape, never throws) and merges them into `chrome.storage.local` through one serialising queue (`src/shared/save.ts`). On a click, `src/content/utils/fn.ts` finds the media: captured data first, then `GET /api/v1/media/<id>/info/` on the page origin (`resolve.ts`), then DOM fallbacks. Buttons are attached by structure, not by icon shape (`src/content/utils/anchors.ts`), and a debounced MutationObserver (`scheduler.ts`) replaced the old 2 second poll.
 
 ## Day to day commands (always `node ...`, not `pnpm exec`, which trips on ignored build scripts)
-- Tests: `node scripts/test.mjs` (esbuild bundles `tests/**/*.test.ts`, then `node:test`). 141 tests.
-- Types: `node node_modules/typescript/bin/tsc --noEmit`. Lint: `node node_modules/eslint/bin/eslint.js src` (0 errors, 5 known warnings) and `node node_modules/web-ext/bin/web-ext.js lint --source-dir dist/firefox` (0 errors).
+- Tests: `node scripts/test.mjs` (esbuild bundles `tests/**/*.test.ts`, then `node:test`). 147 tests.
+- Types: `node node_modules/typescript/bin/tsc --noEmit`. Lint: `node node_modules/eslint/bin/eslint.js src` (0 errors, 5 known warnings) and `node node_modules/web-ext/bin/web-ext.js lint --self-hosted --source-dir dist/firefox` (0 errors).
 - Build: `node esbuild.config.mjs firefox` (one shot, `--watch` to follow). Output in `dist/firefox`.
 - Do not run `pnpm add` casually: it recreates a junk `pnpm-workspace.yaml`; delete it afterwards.
 
@@ -43,6 +43,20 @@ node node_modules/web-ext/bin/web-ext.js run --source-dir dist/firefox --firefox
    `node node_modules\web-ext\bin\web-ext.js sign --channel=unlisted --source-dir dist\firefox --artifacts-dir E:\Insta\private\signed`
 3. Copy the `.xpi` to the phone. Firefox for Android: Settings, About Firefox, tap the logo five times, then Settings, "Install add-on from file".
 Credentials come from the add-ons developer hub ("Manage API keys"). Close the terminal afterwards.
+
+## Self update from GitHub Releases (3.0.1 and later)
+The manifest has `update_url` = `https://github.com/HeihachiCorp/instagram-download-browser-extension/releases/latest/download/updates.json`. Firefox reads that file on its own (about once a day), and installs a newer signed build when the listed version is higher than the installed one. Signing still needs your AMO key; the update file only points at the signed `.xpi`.
+
+- **First time:** 3.0.0 has no `update_url`, so install the signed 3.0.1 by hand once (steps above). From then on the phone updates itself. Manual check: Firefox menu, Add-ons, the add-on, "Check for updates" (or "Settings > Add-ons" on Android).
+- **Every release** (after signing, in your own terminal, from the repo root; `gh` is already logged in as HeihachiCorp):
+  1. `node scripts/update-manifest.ts E:\Insta\private\signed\<signed file>.xpi release\updates.json` (reads the version from `package.json`, adds the file's sha256, refuses a file whose name lacks that version).
+  2. `gh release create v<version> E:\Insta\private\signed\<signed file>.xpi release\updates.json --title "<version>" --notes "<what changed>"`
+  3. Check `https://github.com/HeihachiCorp/instagram-download-browser-extension/releases/latest/download/updates.json` opens (it redirects to the asset).
+- Both files must be attached to every release. "latest" skips drafts and pre-releases, so do not mark a release as pre-release.
+- Lint a self hosted build with `--self-hosted`: `node node_modules/web-ext/bin/web-ext.js lint --self-hosted --source-dir dist/firefox` (without it the linter flags `update_url` as an error because it assumes a listing on addons.mozilla.org).
+- `gh release create` makes the tag `v<version>` on the default branch (`master`) unless it exists. The branch `firefox-android-revival` has not been pushed; push it first and add `--target firefox-android-revival` if you want the tag on the real code.
+- Not verified on the phone: Firefox for Android's automatic update check for a side loaded add-on. If 3.0.2 does not arrive within two days, use "Check for updates" and tell me what the add-on page shows.
+- Never rotate the repo name or make it private: the link in `update_url` is baked into every installed copy.
 
 ## Things that bit us
 - Node prints a failing assertion's DOM element in full, which hangs the test run. Assert with `=== null` and `assert.ok`, not `assert.equal(element, ...)`.
